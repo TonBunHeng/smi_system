@@ -1,3 +1,4 @@
+@use('App\Support\Khmer')
 <x-app-layout :title="__('Majors')">
 <div class="iis-grid iis-grid-aside">
   <x-card :title="__('Majors')" flush>
@@ -22,8 +23,8 @@
             <td data-label="{{ __('Code') }}">{{ $item->code ?: '—' }}</td>
             <td data-label="{{ __('Name') }}">{{ $item->name }}</td>
             <td data-label="{{ __('Department') }}">{{ $item->department->name }}</td>
-            <td data-label="{{ __('Cohorts') }}" class="num">{{ $item->cohorts_count }}</td>
-            <td data-label="{{ __('Students') }}" class="num">{{ $item->students_count }}</td>
+            <td data-label="{{ __('Cohorts') }}" class="num">{{ Khmer::digits($item->cohorts_count) }}</td>
+            <td data-label="{{ __('Students') }}" class="num">{{ Khmer::digits($item->students_count) }}</td>
             <td class="actions">
               @if($access['edit'])<a class="iis-btn iis-btn-secondary iis-btn-sm" href="{{ route('majors.edit', $item) }}">{{ __('Edit') }}<span class="visually-hidden"> {{ $item->name }}</span></a>@endif
               @if($access['delete'] && ! ($item->cohorts_count + $item->students_count))

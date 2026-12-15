@@ -430,6 +430,7 @@ a.iis-account-text:hover strong { text-decoration: underline; }
 .iis-col-num { width: 24%; }
 .iis-break { overflow-wrap: anywhere; }
 .iis-of { color: var(--iis-muted); font-size: 12.5px; }
+.iis-muted { color: var(--iis-muted); }
 .iis-col-company { min-width: 150px; }
 .iis-col-program { min-width: 190px; }
 @media (max-width: 767.98px) { .iis-col-company, .iis-col-program { min-width: 0; } }

@@ -1,3 +1,4 @@
+@use('App\Support\Khmer')
 <x-app-layout :title="__('Departments')">
 <div class="iis-grid iis-grid-aside">
   <x-card :title="__('Departments')" flush>
@@ -9,9 +10,9 @@
           <tr>
             <td data-label="{{ __('Code') }}">{{ $item->code ?: '—' }}</td>
             <td data-label="{{ __('Name') }}"><a href="{{ route('majors.index', ['department' => $item->id]) }}">{{ $item->name }}</a></td>
-            <td data-label="{{ __('Majors') }}" class="num">{{ $item->majors_count }}</td>
-            <td data-label="{{ __('Cohorts') }}" class="num">{{ $item->cohorts_count }}</td>
-            <td data-label="{{ __('Students') }}" class="num">{{ $item->students_count }}</td>
+            <td data-label="{{ __('Majors') }}" class="num">{{ Khmer::digits($item->majors_count) }}</td>
+            <td data-label="{{ __('Cohorts') }}" class="num">{{ Khmer::digits($item->cohorts_count) }}</td>
+            <td data-label="{{ __('Students') }}" class="num">{{ Khmer::digits($item->students_count) }}</td>
             <td class="actions">
               @if($access['edit'])<a class="iis-btn iis-btn-secondary iis-btn-sm" href="{{ route('departments.edit', $item) }}">{{ __('Edit') }}<span class="visually-hidden"> {{ $item->name }}</span></a>@endif
               @if($access['delete'] && ! ($item->majors_count + $item->cohorts_count + $item->students_count))

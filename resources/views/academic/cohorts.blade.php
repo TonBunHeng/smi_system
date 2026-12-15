@@ -1,3 +1,4 @@
+@use('App\Support\Khmer')
 <x-app-layout :title="__('Academic Cohorts')">
 <div class="iis-grid iis-grid-aside">
   <x-card :title="__('Cohorts')" flush>
@@ -23,8 +24,8 @@
             <td data-label="{{ __('Semester') }}">{{ $item->semester }}</td>
             <td data-label="{{ __('Major') }}">{{ $item->major }}<span class="sub">{{ $item->department }}</span></td>
             <td data-label="{{ __('Batch / group') }}"><a href="{{ route('student-groups.show', $item) }}">{{ $item->batch }}</a></td>
-            <td data-label="{{ __('Students') }}" class="num">{{ $item->students_count }}</td>
-            <td data-label="{{ __('Placements') }}" class="num">{{ $item->registrations_count }}</td>
+            <td data-label="{{ __('Students') }}" class="num">{{ Khmer::digits($item->students_count) }}</td>
+            <td data-label="{{ __('Placements') }}" class="num">{{ Khmer::digits($item->registrations_count) }}</td>
             <td class="actions">
               @if($access['edit'])<a class="iis-btn iis-btn-secondary iis-btn-sm" href="{{ route('academics.edit', $item) }}">{{ __('Edit') }}<span class="visually-hidden"> {{ $item->label }}</span></a>@endif
               @if($access['delete'] && ! ($item->students_count + $item->registrations_count))
