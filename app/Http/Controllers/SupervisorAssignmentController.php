@@ -26,7 +26,7 @@ class SupervisorAssignmentController extends Controller
         $supervisors = User::where('role', 'supervisor')->where('status', 'active')
             ->withCount(['supervisedPlacements as load' => fn ($q) => $q->active()])->orderBy('name')->get();
         $history = SupervisorAssignment::with(['registration.intern', 'registration.program', 'supervisor', 'assigner'])
-            ->latest('assigned_at')->latest('id')->limit(15)->get();
+            ->latest('assigned_at')->latest('id')->limit(8)->get();
 
         return view('placements.supervisors', [
             'placements' => $placements, 'supervisors' => $supervisors, 'history' => $history,

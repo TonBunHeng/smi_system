@@ -37,7 +37,7 @@
         <tbody>
         @forelse($placements as $p)
           <tr>
-            <td data-label="{{ __('Student') }}"><a href="{{ route('placements.show', $p) }}">{{ $p->intern->name }}</a><span class="sub">{{ $p->intern->student_id ?: $p->intern->email }}</span></td>
+            <td data-label="{{ __('Student') }}"><a href="{{ route('placements.show', $p) }}">{{ $p->intern->name }}</a><span class="sub text-nowrap">{{ $p->intern->student_id ?: $p->intern->email }}</span></td>
             <td data-label="{{ __('Program') }}">{{ $p->program->title }}<span class="sub">{{ $p->program->company->name }}</span></td>
             <td data-label="{{ __('Status') }}"><x-status :value="$p->status"/></td>
             <td data-label="{{ __('Supervisor') }}">
@@ -71,7 +71,7 @@
     @endif
   </x-card>
 
-  <div>
+  <div class="iis-stack">
     <x-card :title="__('Supervisor workload')" flush>
       <div class="iis-table-wrap">
         <table class="iis-table">

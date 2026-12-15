@@ -247,7 +247,11 @@ a.iis-account-text:hover strong { text-decoration: underline; }
 .iis-check label { margin: 0 !important; }
 .iis-issues { margin: 0; padding-left: 16px; color: #8A5A00; font-size: 12.5px; }
 .iis-inline-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.iis-inline-form .iis-select { width: auto; min-width: 170px; flex: 1; }
+/* Select and button share one row; the select fills the space beside the button. */
+.iis-inline-form .iis-select { width: 0; min-width: 190px; flex: 1 1 auto; }
+.iis-inline-form:has(> .iis-select) { flex-wrap: nowrap; }
+.iis-inline-form > .iis-btn { flex: none; }
+@media (max-width: 767.98px) { .iis-inline-form:has(> .iis-select) { flex-wrap: wrap; } .iis-inline-form .iis-select { min-width: 0; flex-basis: 100%; } }
 
 /* Lifecycle steps */
 .iis-steps { margin: 0; padding: 0; list-style: none; }
