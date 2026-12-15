@@ -1,7 +1,10 @@
 @use('App\Support\Khmer')
 <x-app-layout :title="__('Academic Cohorts')">
+<x-slot:header>
+<x-page-header :title="__('Academic Cohorts')" :subtitle="__('A cohort is one group of a major in an academic year and semester. Students are enrolled in a cohort.')"/>
+</x-slot:header>
 <div class="iis-grid iis-grid-aside">
-  <x-card :title="__('Cohorts')" flush>
+  <x-card :title="trans_choice(':count cohort|:count cohorts', $cohorts->total(), ['count' => Khmer::digits($cohorts->total())])" flush>
     <x-slot:filters>
       <form method="get" class="iis-filter">
         <div class="iis-field">
@@ -16,14 +19,12 @@
     </x-slot:filters>
     <div class="iis-table-wrap">
       <table class="iis-table stack">
-        <thead><tr><th scope="col">{{ __('Academic year') }}</th><th scope="col">{{ __('Semester') }}</th><th scope="col">{{ __('Department') }} / {{ __('Major') }}</th><th scope="col">{{ __('Batch / group') }}</th><th scope="col" class="num">{{ __('Students') }}</th><th scope="col" class="num">{{ __('Placements') }}</th><th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th></tr></thead>
+        <thead><tr><th scope="col">{{ __('Cohort') }}</th><th scope="col">{{ __('Academic year') }}</th><th scope="col" class="num">{{ __('Students') }}</th><th scope="col" class="num">{{ __('Placements') }}</th><th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th></tr></thead>
         <tbody>
         @forelse($cohorts as $item)
           <tr>
-            <td data-label="{{ __('Academic year') }}">{{ $item->academic_year }}</td>
-            <td data-label="{{ __('Semester') }}">{{ $item->semester }}</td>
-            <td data-label="{{ __('Major') }}">{{ $item->major }}<span class="sub">{{ $item->department }}</span></td>
-            <td data-label="{{ __('Batch / group') }}"><a href="{{ route('student-groups.show', $item) }}">{{ $item->batch }}</a></td>
+            <td data-label="{{ __('Cohort') }}"><a href="{{ route('student-groups.show', $item) }}">{{ $item->major }} · {{ $item->batch }}</a><span class="sub">{{ $item->department }}</span></td>
+            <td data-label="{{ __('Academic year') }}" class="text-nowrap">{{ $item->academic_year }}<span class="sub">{{ __('Semester') }} {{ Khmer::digits($item->semester) }}</span></td>
             <td data-label="{{ __('Students') }}" class="num">{{ Khmer::digits($item->students_count) }}</td>
             <td data-label="{{ __('Placements') }}" class="num">{{ Khmer::digits($item->registrations_count) }}</td>
             <td class="actions">
@@ -34,13 +35,13 @@
             </td>
           </tr>
         @empty
-          <tr><td colspan="7"><x-empty :message="__('Add academic years and majors, then create cohorts.')"/></td></tr>
+          <tr><td colspan="5"><x-empty :message="__('Add academic years and majors, then create cohorts.')"/></td></tr>
         @endforelse
         </tbody>
       </table>
     </div>
     @if($cohorts->hasPages())
-      <x-slot:footer><span></span>{{ $cohorts->links('pagination::bootstrap-5') }}</x-slot:footer>
+      <x-slot:footer><span>{{ Khmer::digits(__('Showing :from–:to of :total', ['from' => $cohorts->firstItem(), 'to' => $cohorts->lastItem(), 'total' => $cohorts->total()])) }}</span>{{ $cohorts->links('pagination::bootstrap-5') }}</x-slot:footer>
     @endif
   </x-card>
   @if($access['create'] && $years->isNotEmpty() && $majors->isNotEmpty())
