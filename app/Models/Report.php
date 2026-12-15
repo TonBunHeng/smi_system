@@ -27,4 +27,14 @@ class Report extends Model
     {
         return $this->belongsTo(Registration::class);
     }
+
+    public function thread()
+    {
+        return $this->hasMany(ReportFeedback::class)->oldest('created_at')->oldest('id');
+    }
+
+    public function getHeadingAttribute(): string
+    {
+        return $this->type === 'final' ? __('Final report') : trim(__('Weekly report').' '.($this->week_number ?? ''));
+    }
 }

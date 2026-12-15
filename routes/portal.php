@@ -6,6 +6,7 @@ use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\PortalReportController;
+use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\ResourceController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\WorkController;
@@ -27,6 +28,7 @@ Route::get('verify-email/{id}/{hash}', [AccountController::class, 'verify'])->mi
 Route::middleware(['auth', 'active.role:admin'])->group(function () {
     Route::get('assignments', [AssignmentController::class, 'index'])->middleware('permission:registrations,view')->name('assignments.index');
     Route::post('assignments', [AssignmentController::class, 'assign'])->middleware('permission:registrations,edit')->name('assignments.store');
+    Route::post('attendance/records', [AttendanceController::class, 'store'])->middleware('permission:attendance,create')->name('attendance.store');
     Route::post('assignments/{placement}/cancel', [AssignmentController::class, 'cancel'])->middleware('permission:registrations,edit')->name('assignments.cancel');
     Route::post('assignments/{placement}/complete', [AssignmentController::class, 'complete'])->middleware(['permission:registrations,edit', 'permission:certificates,create'])->name('assignments.complete');
     Route::get('analytics', [ResourceController::class, 'analytics'])->middleware('permission:analytics,view')->name('analytics.index');
@@ -38,6 +40,8 @@ Route::middleware(['auth', 'active.role:admin'])->group(function () {
 
 Route::middleware(['auth', 'active.role:admin,supervisor,intern'])->group(function () {
     Route::post('email/verification-notification', [AccountController::class, 'resend'])->middleware('throttle:3,1')->name('verification.send');
+    Route::get('report/{report}', [PortalReportController::class, 'show'])->middleware('permission:reports,view')->name('reports.show');
+    Route::post('report/{report}/comment', [PortalReportController::class, 'comment'])->middleware(['throttle:30,1', 'permission:reports,view'])->name('reports.comment');
     Route::get('placements/{placement}', [AssignmentController::class, 'show'])->middleware('permission:registrations,view')->name('placements.show');
     Route::get('calendar', [WorkController::class, 'calendar'])->middleware('permission:schedule,view')->name('calendar.index');
     Route::get('evaluations', [WorkController::class, 'evaluations'])->middleware('permission:evaluations,view')->name('evaluations.index');
@@ -52,9 +56,11 @@ Route::middleware(['auth', 'active.role:admin,supervisor,intern'])->group(functi
     Route::get('messages/{contact}', [ChatController::class, 'feed'])->middleware('permission:communication,view')->name('messages.feed');
     Route::post('messages', [ChatController::class, 'send'])->middleware(['throttle:60,1', 'permission:communication,create'])->name('messages.send');
     Route::middleware('active.role:admin,supervisor')->group(function () {
+        Route::get('progress', [ProgressController::class, 'index'])->middleware('permission:registrations,view')->name('progress.index');
         Route::post('calendar', [WorkController::class, 'schedule'])->middleware('permission:schedule,create')->name('calendar.store');
         Route::delete('calendar/{meeting}', [WorkController::class, 'cancel'])->middleware('permission:schedule,delete')->name('calendar.destroy');
         Route::post('evaluations', [WorkController::class, 'grade'])->middleware('permission:evaluations,create')->name('evaluations.store');
+        Route::put('attendance/records/{attendance}', [AttendanceController::class, 'update'])->middleware('permission:attendance,edit')->name('attendance.update');
         Route::get('attendance/{placement}/code', [AttendanceController::class, 'code'])->middleware('permission:attendance,create')->name('attendance.code');
     });
     Route::middleware('active.role:intern')->group(function () {
@@ -63,6 +69,7 @@ Route::middleware(['auth', 'active.role:admin,supervisor,intern'])->group(functi
         Route::post('attendance/{placement}/punch', [AttendanceController::class, 'punch'])->middleware('permission:attendance,create')->name('attendance.punch');
         Route::match(['get', 'post'], 'attendance/{placement}/scan', [AttendanceController::class, 'scan'])->middleware(['signed', 'permission:attendance,create'])->name('attendance.scan');
         Route::post('submissions', [PortalReportController::class, 'submit'])->middleware('permission:reports,create')->name('submissions.store');
+        Route::post('report/{report}/resubmit', [PortalReportController::class, 'resubmit'])->middleware('permission:reports,edit')->name('reports.resubmit');
     });
     Route::middleware('active.role:supervisor,intern')->group(function () {
         Route::get('portal', [AssignmentController::class, 'index'])->name('portal.index');

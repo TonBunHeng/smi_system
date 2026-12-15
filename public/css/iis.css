@@ -192,6 +192,26 @@ a:hover { color: var(--iis-teal-dark); }
 .iis-table .actions > * + * { margin-left: 4px; }
 .iis-table .sub, .iis-dl .sub, .iis-steps .sub { display: block; font-size: 12.5px; color: var(--iis-muted); }
 .pre-line { white-space: pre-line; }
+
+/* Month calendar and agenda */
+.iis-calendar-title { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+.iis-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.iis-calendar .dow { padding: 4px 0; text-align: center; font-size: 12px; color: var(--iis-muted); font-weight: 500; }
+.iis-calendar .day { min-height: 52px; border: 1px solid #E8EDF1; border-radius: var(--iis-radius); font-size: 13px; }
+.iis-calendar .day > a, .iis-calendar .day > span { display: block; height: 100%; padding: 6px 8px; color: var(--iis-text); text-decoration: none; }
+.iis-calendar .day.busy { background: #EEF6F5; border-color: #C9E0DD; }
+.iis-calendar .day.busy > a:hover { background: #E0EFED; }
+.iis-calendar .day.today { border: 2px solid var(--iis-navy); font-weight: 600; }
+.iis-calendar .dot { display: block; width: 6px; height: 6px; margin-top: 6px; border-radius: 50%; background: var(--iis-teal); }
+.iis-agenda-day { margin: 16px 0 6px; font-size: 13.5px; font-weight: 600; color: var(--iis-navy); }
+.iis-agenda-day:first-child { margin-top: 0; }
+.iis-agenda { margin: 0; padding: 0; list-style: none; }
+.iis-agenda li { display: grid; grid-template-columns: 82px 1fr auto; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid #E8EDF1; }
+.iis-agenda .time { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--iis-muted); }
+.iis-agenda .sub { display: block; font-size: 12.5px; color: var(--iis-muted); }
+.iis-check { display: flex; align-items: center; gap: 6px; align-self: end; min-height: 38px; }
+.iis-check label { margin: 0 !important; }
+.iis-issues { margin: 0; padding-left: 16px; color: #8A5A00; font-size: 12.5px; }
 .iis-inline-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .iis-inline-form .iis-select { width: auto; min-width: 170px; flex: 1; }
 

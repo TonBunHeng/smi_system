@@ -4,17 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\Report;
-use App\Support\Khmer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ReportController extends Controller
 {
+    public const PERIODS = ['all', 'month', 'last', 'year'];
+
     private function filtered(Request $r)
     {
-        $period = $r->query('period', 'month');
-        $q = Report::with(['intern', 'company'])->where('status', '!=', 'draft')->latest('submitted_at');
+        $period = in_array($r->query('period'), self::PERIODS, true) ? $r->query('period') : 'all';
+        $q = Report::with(['intern', 'company', 'registration.program'])->where('status', '!=', 'draft')->latest('submitted_at');
         // submitted_at is stored in UTC; the periods follow Cambodian calendar months.
         $now = now(config('iis.timezone'));
         $range = fn ($start, $end) => $q->whereBetween('submitted_at', [$start->utc(), $end->utc()]);
@@ -27,23 +28,30 @@ class ReportController extends Controller
         if ($r->filled('company')) {
             $q->where('company_id', $r->query('company'));
         }
+        if (in_array($r->query('type'), ['weekly', 'final'], true)) {
+            $q->where('type', $r->query('type'));
+        }
+        if (in_array($r->query('status'), ['pending', 'approved', 'rejected'], true)) {
+            $q->where('status', $r->query('status'));
+        }
+        if ($term = trim((string) $r->query('q', ''))) {
+            $q->where(fn ($w) => $w->where('title', 'like', "%{$term}%")
+                ->orWhereHas('intern', fn ($u) => $u->where('name', 'like', "%{$term}%")->orWhere('student_id', 'like', "%{$term}%")));
+        }
 
         return $q;
     }
 
     public function index(Request $request): View
     {
-        $reports = $this->filtered($request)->get();
-        $total = $reports->count();
-        $stats = ['total' => $total, 'pending' => $reports->where('status', 'pending')->count(),
-            'rate' => $total ? round($reports->where('status', 'approved')->count() / $total * 100).'%' : '-'];
-        $chart = collect(range(4, 0))->map(function ($i) {
-            $m = now()->startOfMonth()->subMonths($i);
+        $base = $this->filtered($request);
+        $counts = (clone $base)->reorder()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $total = $counts->sum();
+        $stats = ['total' => $total, 'pending' => $counts['pending'] ?? 0,
+            'rate' => $total ? round(($counts['approved'] ?? 0) / $total * 100).'%' : '—'];
 
-            return ['label' => (app()->getLocale() === 'en' ? $m->format('M') : Khmer::MONTHS[$m->month]), 'value' => Report::whereYear('submitted_at', $m->year)->whereMonth('submitted_at', $m->month)->count()];
-        });
-
-        return view('reports.index', ['reports' => $reports, 'stats' => $stats, 'chart' => $chart,
+        return view('reports.index', ['reports' => $base->paginate(25)->withQueryString(), 'stats' => $stats,
+            'type' => in_array($request->query('type'), ['weekly', 'final'], true) ? $request->query('type') : null,
             'companies' => Company::orderBy('name')->get(['id', 'name'])]);
     }
 
@@ -67,13 +75,14 @@ class ReportController extends Controller
     {
         app(PortalReportController::class)->decide($request, $report, 'approved');
 
-        return back()->with('success', 'Report approved.');
+        return back()->with('success', __('Report approved.'));
     }
 
     public function reject(Request $request, Report $report): RedirectResponse
     {
-        app(PortalReportController::class)->decide($request, $report, 'rejected');
+        $reason = $request->validate(['reason' => 'nullable|string|max:2000'])['reason'] ?? null;
+        app(PortalReportController::class)->decide($request, $report, 'rejected', $reason);
 
-        return back()->with('success', 'Report rejected.');
+        return back()->with('success', __('Report rejected.'));
     }
 }

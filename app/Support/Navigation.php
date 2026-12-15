@@ -163,8 +163,8 @@ class Navigation
                 ['label' => 'Attendance', 'route' => 'attendance.index', 'module' => 'attendance', 'icon' => 'clock', 'match' => ['attendance.code']],
                 ['label' => 'Internship Schedule', 'route' => 'calendar.index', 'module' => 'schedule', 'icon' => 'calendar-check'],
                 ['label' => 'Student Progress', 'route' => 'progress.index', 'module' => 'registrations', 'icon' => 'chart'],
-                ['label' => 'Weekly Reports', 'route' => 'reports.index', 'params' => ['type' => 'weekly'], 'module' => 'reports', 'icon' => 'file'],
-                ['label' => 'Final Reports', 'route' => 'reports.index', 'params' => ['type' => 'final'], 'module' => 'reports', 'icon' => 'file'],
+                ['label' => 'Weekly Reports', 'route' => 'reports.index', 'params' => ['type' => 'weekly'], 'module' => 'reports', 'match' => ['reports.show'], 'icon' => 'file'],
+                ['label' => 'Final Reports', 'route' => 'reports.index', 'params' => ['type' => 'final'], 'module' => 'reports', 'match' => ['reports.show'], 'icon' => 'file'],
             ],
             'Assessment & Evaluation' => [
                 ['label' => 'Evaluation Criteria', 'route' => 'criteria.index', 'module' => 'evaluations', 'icon' => 'checks'],
@@ -209,8 +209,8 @@ class Navigation
                 ['label' => 'Internship Schedule', 'route' => 'calendar.index', 'module' => 'schedule', 'icon' => 'calendar-check'],
             ],
             'Reports & Results' => [
-                ['label' => 'Weekly Reports', 'route' => 'submissions.index', 'params' => ['type' => 'weekly'], 'module' => 'reports', 'icon' => 'file'],
-                ['label' => 'Final Report', 'route' => 'submissions.index', 'params' => ['type' => 'final'], 'module' => 'reports', 'icon' => 'file'],
+                ['label' => 'Weekly Reports', 'route' => 'submissions.index', 'params' => ['type' => 'weekly'], 'module' => 'reports', 'match' => ['reports.show'], 'icon' => 'file'],
+                ['label' => 'Final Report', 'route' => 'submissions.index', 'params' => ['type' => 'final'], 'module' => 'reports', 'match' => ['reports.show'], 'icon' => 'file'],
                 ['label' => 'Documents', 'route' => 'documents.index', 'module' => 'documents', 'icon' => 'file'],
                 ['label' => 'Evaluations & Results', 'route' => 'evaluations.index', 'module' => 'evaluations', 'icon' => 'checks'],
                 ['label' => 'Certificates', 'route' => 'certificates.index', 'module' => 'certificates', 'icon' => 'cap', 'match' => ['certificates.print']],
@@ -238,7 +238,7 @@ class Navigation
                 ['label' => 'Internship Schedule', 'route' => 'calendar.index', 'module' => 'schedule', 'icon' => 'calendar-check'],
             ],
             'Review & Assessment' => [
-                ['label' => 'Report Review', 'route' => 'submissions.index', 'module' => 'reports', 'icon' => 'file'],
+                ['label' => 'Report Review', 'route' => 'submissions.index', 'module' => 'reports', 'match' => ['reports.show'], 'icon' => 'file'],
                 ['label' => 'Student Evaluations', 'route' => 'evaluations.index', 'module' => 'evaluations', 'icon' => 'checks'],
                 ['label' => 'Documents', 'route' => 'documents.index', 'module' => 'documents', 'icon' => 'file'],
                 ['label' => 'Reports', 'route' => 'supervisor-reports.index', 'module' => 'analytics', 'icon' => 'chart'],
