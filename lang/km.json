@@ -1091,5 +1091,6 @@
     "Verify :email so the system can send you password resets and notices.": "សូមផ្ទៀងផ្ទាត់ :email ដើម្បីឱ្យប្រព័ន្ធអាចផ្ញើការកំណត់ពាក្យសម្ងាត់ឡើងវិញ និងសេចក្តីជូនដំណឹងដល់អ្នក។",
     "Send again": "ផ្ញើម្តងទៀត",
     "A link was just sent. You can ask for another in :seconds seconds.": "តំណទើបតែត្រូវបានផ្ញើ។ អ្នកអាចស្នើសុំម្តងទៀតក្នុងរយៈពេល :seconds វិនាទី។",
-    "Unknown": "មិនស្គាល់"
+    "Unknown": "មិនស្គាល់",
+    "Final report approved": "របាយការណ៍ចុងក្រោយបានអនុម័ត"
 }

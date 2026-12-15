@@ -35,19 +35,18 @@
           @unless($me->isStudent())<th scope="col">{{ __('Student') }}</th>@endunless
           <th scope="col">{{ __('Program') }}</th><th scope="col">{{ __('Period') }}</th>
           @unless($me->isSupervisor())<th scope="col">{{ __('Supervisor') }}</th>@endunless
-          <th scope="col">{{ __('Final report') }}</th><th scope="col" class="num">{{ __('Grade') }}</th><th scope="col">{{ __('Status') }}</th>
+          <th scope="col" class="num">{{ __('Grade') }}</th><th scope="col">{{ __('Status') }}</th>
           <th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th>
         </tr></thead>
         <tbody>
         @forelse($rows as $p)
           <tr>
-            @unless($me->isStudent())<td data-label="{{ __('Student') }}"><a href="{{ route('placements.show', $p) }}">{{ $p->intern->name }}</a><span class="sub">{{ $p->intern->student_id ?: $p->intern->email }}</span></td>@endunless
-            <td data-label="{{ __('Program') }}">@if($me->isStudent())<a href="{{ route('placements.show', $p) }}">{{ $p->program->title }}</a>@else{{ $p->program->title }}@endif<span class="sub">{{ $p->program->company->name }}</span></td>
-            <td data-label="{{ __('Period') }}">{{ Khmer::range($p->program->start_date, $p->program->end_date) }}</td>
-            @unless($me->isSupervisor())<td data-label="{{ __('Supervisor') }}">{{ $p->supervisor?->name ?? __('Not assigned') }}</td>@endunless
-            <td data-label="{{ __('Final report') }}">{{ $p->final_approved ? __('Approved') : __('Not yet approved') }}</td>
+            @unless($me->isStudent())<td data-label="{{ __('Student') }}"><a href="{{ route('placements.show', $p) }}">{{ $p->intern->name }}</a><span class="sub text-nowrap">{{ $p->intern->student_id ?: $p->intern->email }}</span></td>@endunless
+            <td data-label="{{ __('Program') }}" class="iis-col-program">@if($me->isStudent())<a href="{{ route('placements.show', $p) }}">{{ $p->program->title }}</a>@else{{ $p->program->title }}@endif<span class="sub">{{ $p->program->company->name }}</span></td>
+            <td data-label="{{ __('Period') }}" class="text-nowrap">{{ Khmer::range($p->program->start_date, $p->program->end_date) }}</td>
+            @unless($me->isSupervisor())<td data-label="{{ __('Supervisor') }}" class="text-nowrap">{{ $p->supervisor?->name ?? __('Not assigned') }}</td>@endunless
             <td data-label="{{ __('Grade') }}" class="num">{{ $p->evaluation ? Khmer::digits($p->evaluation->grade) : '—' }}</td>
-            <td data-label="{{ __('Status') }}"><x-status :value="$p->status"/></td>
+            <td data-label="{{ __('Status') }}"><x-status :value="$p->status"/>@if($p->final_approved)<span class="sub">{{ __('Final report approved') }}</span>@endif</td>
             <td class="actions">
               @if($p->certificate)
                 <a class="iis-btn iis-btn-secondary iis-btn-sm" href="{{ route('certificates.print', $p->certificate) }}">{{ __('Certificate') }}</a>
@@ -56,7 +55,7 @@
             </td>
           </tr>
         @empty
-          <tr><td colspan="8"><x-empty :title="__('No placements yet')" :message="$admin ? __('Approved applications and direct placements appear here.') : null"/></td></tr>
+          <tr><td colspan="7"><x-empty :title="__('No placements yet')" :message="$admin ? __('Approved applications and direct placements appear here.') : null"/></td></tr>
         @endforelse
         </tbody>
       </table>

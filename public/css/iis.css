@@ -425,6 +425,8 @@ a.iis-account-text:hover strong { text-decoration: underline; }
 .iis-break { overflow-wrap: anywhere; }
 .iis-of { color: var(--iis-muted); font-size: 12.5px; }
 .iis-col-company { min-width: 150px; }
+.iis-col-program { min-width: 190px; }
+@media (max-width: 767.98px) { .iis-col-company, .iis-col-program { min-width: 0; } }
 .iis-stats.iis-stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 767.98px) { .iis-stats.iis-stats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .iis-stats.iis-stats-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
