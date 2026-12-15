@@ -25,7 +25,7 @@
       @if($waiting)
         <ul class="iis-tasks">
           @foreach($tasks as [$label, $count, $url, $tone])
-            @if($count)<li><a href="{{ $url }}"><span>{{ $label }}</span><strong class="iis-badge tone-{{ $tone }}">{{ $n($count) }}</strong></a></li>@endif
+            @if($count)<li><a href="{{ $url }}"><span>{{ $label }}</span><strong class="iis-badge iis-count tone-{{ $tone }}">{{ $n($count) }}</strong></a></li>@endif
           @endforeach
         </ul>
       @else
