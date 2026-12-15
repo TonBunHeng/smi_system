@@ -3,18 +3,25 @@
   use App\Support\Khmer;
   $titles = ['intern' => __('Students'), 'supervisor' => __('Supervisors'), 'admin' => __('Administrators'), 'super_admin' => __('Administrators')];
   $title = $titles[$role] ?? __('User Accounts');
+  $addLabels = ['intern' => __('Add student'), 'supervisor' => __('Add supervisor'), 'admin' => __('Add administrator'), 'super_admin' => __('Add administrator')];
+  // On a role page (Students, Supervisors, Administrators) the role is fixed, so its filter and column are left out.
+  $showRole = ! $role;
+  $showStudentId = ! $role || $role === 'intern';
+  $showMajor = $role === 'intern';
+  $columns = 4 + $showRole + $showStudentId + $showMajor;
 @endphp
 <x-app-layout :title="$title">
 <x-slot:header>
 <x-page-header :title="$title" :subtitle="trans_choice(':count account|:count accounts', $users->total(), ['count' => Khmer::digits($users->total())])">
   @if($access['create'])
-    <x-slot:actions><a class="iis-btn" href="{{ route('users.create', array_filter(['role' => $role])) }}"><x-icon name="plus" :size="16"/> {{ __('Add user') }}</a></x-slot:actions>
+    <x-slot:actions><a class="iis-btn" href="{{ route('users.create', array_filter(['role' => $role])) }}"><x-icon name="plus" :size="16"/> {{ $addLabels[$role] ?? __('Add user') }}</a></x-slot:actions>
   @endif
 </x-page-header>
 </x-slot:header>
 <x-card flush>
   <x-slot:filters>
-    <x-search-filter :placeholder="__('Name, email or student ID')">
+    <x-search-filter :placeholder="$showStudentId ? __('Name, email or student ID') : __('Name or email')" :keep="$role ? ['role'] : []">
+      @if($showRole)
       <div class="iis-field">
         <label for="filter-role">{{ __('Role') }}</label>
         <select class="iis-select" id="filter-role" name="role">
@@ -22,6 +29,7 @@
           @foreach($roles as $value)<option value="{{ $value }}" @selected($role === $value)>{{ Role::labelFor($value) }}</option>@endforeach
         </select>
       </div>
+      @endif
       <div class="iis-field">
         <label for="filter-status">{{ __('Status') }}</label>
         <select class="iis-select" id="filter-status" name="status">
@@ -33,13 +41,17 @@
   </x-slot:filters>
   <div class="iis-table-wrap">
     <table class="iis-table stack">
-      <thead><tr><th scope="col">{{ __('Name') }}</th><th scope="col">{{ __('Role') }}</th><th scope="col">{{ __('Student ID') }}</th><th scope="col">{{ __('Phone') }}</th><th scope="col">{{ __('Status') }}</th><th scope="col">{{ __('Last login') }}</th><th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th></tr></thead>
+      <thead><tr><th scope="col">{{ __('Name') }}</th>@if($showRole)<th scope="col">{{ __('Role') }}</th>@endif @if($showStudentId)<th scope="col">{{ __('Student ID') }}</th>@endif @if($showMajor)<th scope="col">{{ __('Major / cohort') }}</th>@endif<th scope="col">{{ __('Phone') }}</th><th scope="col">{{ __('Status') }}</th><th scope="col">{{ __('Last login') }}</th><th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th></tr></thead>
       <tbody>
       @forelse($users as $u)
         <tr>
           <td data-label="{{ __('Name') }}"><a href="{{ route('users.show', $u) }}">{{ $u->name }}</a><span class="sub">{{ $u->email }}</span></td>
-          <td data-label="{{ __('Role') }}">{{ $u->role_label }}</td>
-          <td data-label="{{ __('Student ID') }}" @class(['is-empty' => ! $u->student_id])>{{ $u->student_id ?: '—' }}</td>
+          @if($showRole)<td data-label="{{ __('Role') }}">{{ $u->role_label }}</td>@endif
+          @if($showStudentId)<td data-label="{{ __('Student ID') }}" @class(['text-nowrap', 'is-empty' => ! $u->student_id])>{{ $u->student_id ?: '—' }}</td>@endif
+          @if($showMajor)
+            @php($cohort = $u->cohort ? collect([$u->cohort->academic_year, $u->cohort->semester, $u->cohort->batch])->filter(fn ($v) => (string) $v !== '')->implode(' · ') : null)
+            <td data-label="{{ __('Major / cohort') }}" @class(['is-empty' => ! ($u->majorRecord || $u->major || $cohort)])>{{ $u->majorRecord?->name ?? $u->major ?? '—' }}@if($cohort)<span class="sub">{{ $cohort }}</span>@endif</td>
+          @endif
           <td data-label="{{ __('Phone') }}" @class(['text-nowrap', 'is-empty' => ! $u->phone])>{{ $u->phone ?: '—' }}</td>
           <td data-label="{{ __('Status') }}"><x-status :value="$u->status"/></td>
           <td data-label="{{ __('Last login') }}">{{ Khmer::lastSeen($u->last_login_at) }}</td>
@@ -54,7 +66,7 @@
           </td>
         </tr>
       @empty
-        <tr><td colspan="7"><x-empty :message="__('Change the filters or add a user.')"/></td></tr>
+        <tr><td colspan="{{ $columns }}"><x-empty :message="__('Change the filters or add a user.')"/></td></tr>
       @endforelse
       </tbody>
     </table>

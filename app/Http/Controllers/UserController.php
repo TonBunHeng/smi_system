@@ -33,7 +33,7 @@ class UserController extends Controller
         return view('users.index', [
             'roles' => $visible,
             'role' => $filters['role'] ?? null,
-            'users' => User::query()
+            'users' => User::query()->with(['majorRecord', 'cohort'])
                 ->whereIn('role', $visible)
                 ->when($q, fn ($x) => $x->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")->orWhere('student_id', 'like', "%{$q}%")))
                 ->when($filters['role'] ?? null, fn ($x, $role) => $x->where('role', $role))

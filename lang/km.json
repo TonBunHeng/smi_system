@@ -1092,5 +1092,9 @@
     "Send again": "ផ្ញើម្តងទៀត",
     "A link was just sent. You can ask for another in :seconds seconds.": "តំណទើបតែត្រូវបានផ្ញើ។ អ្នកអាចស្នើសុំម្តងទៀតក្នុងរយៈពេល :seconds វិនាទី។",
     "Unknown": "មិនស្គាល់",
-    "Final report approved": "របាយការណ៍ចុងក្រោយបានអនុម័ត"
+    "Final report approved": "របាយការណ៍ចុងក្រោយបានអនុម័ត",
+    "Add student": "បន្ថែមនិស្សិត",
+    "Add supervisor": "បន្ថែមអ្នកត្រួតពិនិត្យ",
+    "Add administrator": "បន្ថែមអ្នកគ្រប់គ្រង",
+    "Name or email": "ឈ្មោះ ឬអ៊ីមែល"
 }
