@@ -254,6 +254,8 @@ class WorkflowTest extends TestCase
         });
         $this->assertTrue(Hash::check('new-secret', $intern->refresh()->password));
         $this->actingAs($intern)->get('/profile')->assertSee(__('Email unverified'))->assertSee($intern->email)->assertSee(__('Send verification link'));
+        // The reminder stays on the profile page, not on every page.
+        $this->actingAs($intern)->get('/portal')->assertOk()->assertDontSee(__('Email unverified'));
         $this->actingAs($intern)->from('/profile')->post('/email/verification-notification')->assertRedirect('/profile')->assertSessionHas('verification_sent');
         $this->actingAs($intern)->get('/profile')->assertSee(__('Send again'))->assertSee('data-autohide', false);
         $this->actingAs($intern)->from('/profile')->post('/email/verification-notification')->assertRedirect('/profile')->assertSessionHasErrors('email');

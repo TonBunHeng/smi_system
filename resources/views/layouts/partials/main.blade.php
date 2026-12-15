@@ -6,7 +6,8 @@
       @if($errors->count() === 1){{ $errors->first() }}@else<ul>@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>@endif
     </div>
   @endif
-  @unless($user->hasVerifiedEmail())
+  {{-- Only on the profile page; the profile also marks the address as not verified. --}}
+  @if(request()->routeIs('profile.show') && ! $user->hasVerifiedEmail())
     <div class="iis-alert iis-alert-warning iis-alert-action" role="status">
       <p>
         <strong>{{ __('Email unverified') }}</strong>
@@ -18,7 +19,7 @@
       </p>
       <form action="{{ route('verification.send') }}" method="post">@csrf<button class="iis-btn iis-btn-secondary iis-btn-sm">{{ session('verification_sent') ? __('Send again') : __('Send verification link') }}</button></form>
     </div>
-  @endunless
+  @endif
   @isset($header)
     {{ $header }}
   @else
