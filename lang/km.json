@@ -1105,5 +1105,9 @@
     "Departments group majors. Open a department to see its majors.": "ដេប៉ាតឺម៉ង់ដាក់ឯកទេសជាក្រុម។ បើកដេប៉ាតឺម៉ង់មួយ ដើម្បីមើលឯកទេសរបស់វា។",
     ":count department|:count departments": "ដេប៉ាតឺម៉ង់ :count|ដេប៉ាតឺម៉ង់ :count",
     "Each major belongs to a department. Cohorts are created for a major.": "ឯកទេសនីមួយៗស្ថិតក្នុងដេប៉ាតឺម៉ង់មួយ។ ជំនាន់ត្រូវបានបង្កើតសម្រាប់ឯកទេសមួយ។",
-    ":count major|:count majors": "ឯកទេស :count|ឯកទេស :count"
+    ":count major|:count majors": "ឯកទេស :count|ឯកទេស :count",
+    "Each group is one cohort. Open a group to add or remove students.": "ក្រុមនីមួយៗគឺជាជំនាន់សិក្សាមួយ។ បើកក្រុមដើម្បីបន្ថែម ឬដកនិស្សិតចេញ។",
+    ":count group|:count groups": "ក្រុម :count",
+    "All groups": "ក្រុមទាំងអស់",
+    "Students of this major are listed first.": "និស្សិតនៃឯកទេសនេះត្រូវបានបង្ហាញមុនគេ។"
 }
