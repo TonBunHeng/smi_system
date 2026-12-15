@@ -75,7 +75,12 @@ class AdminAccessTest extends TestCase
         foreach (['/permissions', '/permissions?role=intern', '/settings', '/users?role=admin'] as $path) {
             $this->get($path)->assertOk();
         }
-        $this->post('/users', $officer)->assertRedirect('/users');
+        $this->get('/users/create?role=admin')->assertOk()->assertSee('value="admin" selected', false);
+        $this->post('/users', $officer)->assertRedirect('/users?role=admin');
+        $created = User::where('email', $officer['email'])->firstOrFail();
+        $this->get("/users/$created->id/edit")->assertOk()->assertSee($officer['email']);
+        $this->actingAs($admin)->get("/users/$created->id/edit")->assertForbidden();
+        $this->actingAs($super);
         $this->assertDatabaseHas('users', ['email' => $officer['email'], 'role' => 'admin', 'status' => 'active']);
         $this->put("/users/$super->id", ['name' => $super->name, 'email' => $super->email, 'role' => 'admin', 'is_active' => 1])
             ->assertSessionHasErrors('role');

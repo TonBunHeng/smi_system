@@ -46,7 +46,7 @@ Route::middleware(['auth', 'active.role:admin'])->group(function () {
 
     Route::middleware('permission:users')->group(function () {
         Route::post('users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
-        Route::resource('users', UserController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
+        Route::resource('users', UserController::class);
     });
 
     Route::middleware('permission:reports')->group(function () {

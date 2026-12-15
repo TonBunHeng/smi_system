@@ -18,16 +18,12 @@
       <div class="set-row"><span>{{ $label }}</span><label class="tg"><input type="checkbox" aria-label="{{ $label }}" name="{{ $k }}" value="1" @checked($s[$k]==='1')><span></span></label></div>
     @endforeach
   </div>
-  @if($access['delete'])
   <div class="box danger mb-3">
     <x-icon name="alert" :size="24" class="t-bad"/>
     <div class="grow"><div class="t-bad fw-semibold">{{ __('Danger zone') }}</div><div class="muted">{{ __('Reset settings and clear notifications. Users, companies and programs will be preserved.') }}</div></div>
     <button type="button" class="btn-danger-line" data-bs-toggle="modal" data-bs-target="#resetModal">{{ __('Reset') }}</button>
   </div>
-  @endif
-  @if($access['edit'])
   <div class="d-flex justify-content-end"><button class="btn-blue-sm">{{ __('Save settings') }}</button></div>
-  @endif
 </form>
 
 <div class="modal fade si-confirm" id="resetModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered">

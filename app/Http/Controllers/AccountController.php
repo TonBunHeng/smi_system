@@ -70,7 +70,7 @@ class AccountController extends Controller
 
     public function preferences(Request $request)
     {
-        $prefs = $request->validate(['language' => 'sometimes|in:km,en', 'theme' => 'sometimes|in:light,dark']);
+        $prefs = $request->validate(['language' => 'sometimes|in:km,en']);
         $request->session()->put($prefs);
 
         return back();

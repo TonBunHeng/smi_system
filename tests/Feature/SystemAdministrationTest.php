@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Database\Seeders\StarterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -12,6 +13,17 @@ class SystemAdministrationTest extends TestCase
     use RefreshDatabase;
 
     protected string $seeder = StarterSeeder::class;
+
+    // Each test starts a fresh application, so these pages render without view data shared by earlier requests.
+    public function test_settings_page_renders_as_the_first_request(): void
+    {
+        $this->actingAs(User::where('role', 'super_admin')->firstOrFail())->get('/settings')->assertOk();
+    }
+
+    public function test_permissions_page_renders_as_the_first_request(): void
+    {
+        $this->actingAs(User::where('role', 'super_admin')->firstOrFail())->get('/permissions')->assertOk();
+    }
 
     public function test_backup_command_writes_restorable_sql_and_prunes_old_files(): void
     {

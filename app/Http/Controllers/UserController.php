@@ -18,15 +18,38 @@ class UserController extends Controller
 {
     public function index(Request $request): View
     {
-        $q = $request->string('q');
-        $role = $request->string('role');
         $visible = Role::assignableBy($request->user()->role);
+        $filters = $request->validate([
+            'q' => 'nullable|string|max:100',
+            'role' => ['nullable', Rule::in($visible)],
+            'status' => 'nullable|in:active,inactive,pending,rejected',
+        ]);
+        $q = $filters['q'] ?? null;
 
-        return view('users.index', ['roles' => $visible, 'users' => User::query()
-            ->whereIn('role', $visible)
-            ->when($q->isNotEmpty(), fn ($x) => $x->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")->orWhere('student_id', 'like', "%{$q}%")))
-            ->when($role->isNotEmpty(), fn ($x) => $x->where('role', $role))
-            ->latest()->paginate(15)->withQueryString()]);
+        return view('users.index', [
+            'roles' => $visible,
+            'role' => $filters['role'] ?? null,
+            'users' => User::query()
+                ->whereIn('role', $visible)
+                ->when($q, fn ($x) => $x->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")->orWhere('student_id', 'like', "%{$q}%")))
+                ->when($filters['role'] ?? null, fn ($x, $role) => $x->where('role', $role))
+                ->when($filters['status'] ?? null, fn ($x, $status) => $x->where('status', $status))
+                ->orderBy('name')->paginate(20)->withQueryString(),
+        ]);
+    }
+
+    public function create(Request $request): View
+    {
+        $role = in_array($request->query('role'), Role::assignableBy($request->user()->role), true) ? $request->query('role') : null;
+
+        return view('users.form', ['user' => new User(['role' => $role, 'status' => 'active'])]);
+    }
+
+    public function edit(Request $request, User $user): View
+    {
+        abort_unless($request->user()->canManageAccount($user), 403);
+
+        return view('users.form', compact('user'));
     }
 
     public function store(Request $r): RedirectResponse
@@ -43,19 +66,17 @@ class UserController extends Controller
             Password::sendResetLink(['email' => $user->email]);
         }
 
-        return redirect()->route('users.index')->with('success', __('User created.'));
+        return redirect()->route('users.index', ['role' => $user->role])->with('success', __('User created.'));
     }
 
     public function show(Request $request, User $user): View
     {
         abort_unless($request->user()->canManageAccount($user), 403);
-        $managed = Registration::where('supervisor_id', $user->id)->distinct()->count('intern_id');
-        $activity = Registration::where('supervisor_id', $user->id)->orWhere('intern_id', $user->id)->count();
-        $workDays = (int) $user->created_at->diffInWeekdays(now(), true);
-        $recent = User::whereIn('role', ['supervisor', 'intern'])->latest()->first();
-        $approved = User::where('status', 'active')->whereIn('role', ['intern', 'supervisor'])->where('updated_at', '>=', now()->subDays(7))->count();
+        $placements = Registration::with(['program.company', 'intern', 'supervisor'])
+            ->where(fn ($q) => $q->where('intern_id', $user->id)->orWhere('supervisor_id', $user->id))
+            ->latest('id')->get();
 
-        return view('users.show', compact('user', 'managed', 'activity', 'workDays', 'recent', 'approved'));
+        return view('users.show', compact('user', 'placements'));
     }
 
     public function suspend(User $user): RedirectResponse
@@ -93,7 +114,7 @@ class UserController extends Controller
         }
         $user->update($data);
 
-        return redirect()->route('users.index')->with('success', __('User updated.'));
+        return redirect()->route('users.show', $user)->with('success', __('User updated.'));
     }
 
     public function destroy(User $user): RedirectResponse
@@ -111,7 +132,7 @@ class UserController extends Controller
         $user->tokens()->delete();
         $user->delete();
 
-        return redirect()->route('users.index')->with('success', __('User deleted.'));
+        return redirect()->route('users.index', ['role' => $user->role])->with('success', __('User deleted.'));
     }
 
     private function validated(Request $r, ?User $user = null): array

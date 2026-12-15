@@ -106,8 +106,8 @@ class WorkflowTest extends TestCase
         foreach (['academics', 'assignments', 'documents', 'calendar', 'messages', 'activities', 'evaluations', 'analytics', 'certificates', 'imports', 'attendance'] as $uri) {
             $this->get('/'.$uri)->assertOk();
         }
-        $this->post('/preferences', ['language' => 'en', 'theme' => 'dark'])->assertRedirect();
-        $this->get('/')->assertSee('Dashboard')->assertSee('data-bs-theme="dark"', false);
+        $this->post('/preferences', ['language' => 'en'])->assertRedirect();
+        $this->get('/')->assertSee('Dashboard')->assertSee('aria-label="Breadcrumb"', false);
         $this->post('/preferences', ['language' => 'km']);
         $this->get('/')->assertSee('ផ្ទាំងគ្រប់គ្រង');
     }
