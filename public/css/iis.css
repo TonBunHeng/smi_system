@@ -277,7 +277,7 @@ a.iis-account-text:hover strong { text-decoration: underline; }
   .iis-table.stack td[data-label]::before { content: attr(data-label); font-weight: 600; color: var(--iis-muted); font-size: 12.5px; }
   /* Label on the left, the cell's content stacked on the right (name above its sub-line). */
   .iis-table.stack td[data-label] { display: flow-root; padding-left: 142px; text-align: left; }
-  .iis-table.stack td[data-label]::before { float: left; width: 118px; margin-left: -130px; }
+  .iis-table.stack td[data-label]::before { float: left; width: 118px; margin-left: -130px; white-space: normal; overflow-wrap: anywhere; }
   /* Empty optional fields (marked is-empty) are left out of the stacked card. */
   .iis-table.stack td.is-empty { display: none; }
   .iis-table.stack .actions { justify-content: flex-end; }

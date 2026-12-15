@@ -8,7 +8,8 @@
   $showRole = ! $role;
   $showStudentId = ! $role || $role === 'intern';
   $showMajor = $role === 'intern';
-  $columns = 4 + $showRole + $showStudentId + $showMajor;
+  $showLoad = $role === 'supervisor';
+  $columns = 4 + $showRole + $showStudentId + $showMajor + 2 * $showLoad;
 @endphp
 <x-app-layout :title="$title">
 <x-slot:header>
@@ -41,7 +42,7 @@
   </x-slot:filters>
   <div class="iis-table-wrap">
     <table class="iis-table stack">
-      <thead><tr><th scope="col">{{ __('Name') }}</th>@if($showRole)<th scope="col">{{ __('Role') }}</th>@endif @if($showStudentId)<th scope="col">{{ __('Student ID') }}</th>@endif @if($showMajor)<th scope="col">{{ __('Major / cohort') }}</th>@endif<th scope="col">{{ __('Phone') }}</th><th scope="col">{{ __('Status') }}</th><th scope="col">{{ __('Last login') }}</th><th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th></tr></thead>
+      <thead><tr><th scope="col">{{ __('Name') }}</th>@if($showRole)<th scope="col">{{ __('Role') }}</th>@endif @if($showStudentId)<th scope="col">{{ __('Student ID') }}</th>@endif @if($showMajor)<th scope="col">{{ __('Major / cohort') }}</th>@endif @if($showLoad)<th scope="col">{{ __('Department') }}</th><th scope="col" class="num">{{ __('Running placements') }}</th>@endif<th scope="col">{{ __('Phone') }}</th><th scope="col">{{ __('Status') }}</th><th scope="col">{{ __('Last login') }}</th><th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th></tr></thead>
       <tbody>
       @forelse($users as $u)
         <tr>
@@ -51,6 +52,10 @@
           @if($showMajor)
             @php($cohort = $u->cohort ? collect([$u->cohort->academic_year, $u->cohort->semester, $u->cohort->batch])->filter(fn ($v) => (string) $v !== '')->implode(' · ') : null)
             <td data-label="{{ __('Major / cohort') }}" @class(['is-empty' => ! ($u->majorRecord || $u->major || $cohort)])>{{ $u->majorRecord?->name ?? $u->major ?? '—' }}@if($cohort)<span class="sub">{{ $cohort }}</span>@endif</td>
+          @endif
+          @if($showLoad)
+            <td data-label="{{ __('Department') }}" @class(['is-empty' => ! $u->department])>{{ $u->department?->name ?? '—' }}</td>
+            <td data-label="{{ __('Running placements') }}" class="num"><a href="{{ route('supervisor-assignments.index', ['supervisor' => $u->id]) }}">{{ Khmer::digits($u->load) }}<span class="visually-hidden"> {{ $u->name }}</span></a></td>
           @endif
           <td data-label="{{ __('Phone') }}" @class(['text-nowrap', 'is-empty' => ! $u->phone])>{{ $u->phone ?: '—' }}</td>
           <td data-label="{{ __('Status') }}"><x-status :value="$u->status"/></td>
