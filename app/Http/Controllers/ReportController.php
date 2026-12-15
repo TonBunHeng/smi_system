@@ -30,7 +30,7 @@ class ReportController extends Controller
                   'rate' => $total ? round($reports->where('status', 'approved')->count() / $total * 100) . '%' : '-'];
         $chart = collect(range(4, 0))->map(function ($i) {
             $m = now()->startOfMonth()->subMonths($i);
-            return ['label' => Khmer::MONTHS[$m->month], 'value' => Report::whereYear('submitted_at', $m->year)->whereMonth('submitted_at', $m->month)->count()];
+            return ['label' => (app()->getLocale()==='en'?$m->format('M'):Khmer::MONTHS[$m->month]), 'value' => Report::whereYear('submitted_at', $m->year)->whereMonth('submitted_at', $m->month)->count()];
         });
         return view('reports.index', ['reports' => $reports, 'stats' => $stats, 'chart' => $chart,
             'companies' => Company::orderBy('name')->get(['id', 'name'])]);
@@ -41,18 +41,22 @@ class ReportController extends Controller
         $rows = $this->filtered($request)->get();
         return response()->streamDownload(function () use ($rows) {
             $f = fopen('php://output', 'w'); fwrite($f, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel shows Khmer
-            fputcsv($f, ['Title', 'Intern', 'Company', 'Status', 'Submitted']);
-            foreach ($rows as $r) fputcsv($f, [$r->title, $r->intern?->name, $r->company?->name, $r->status, $r->submitted_at?->format('Y-m-d H:i')]);
+            fputcsv($f, ['Title', 'Intern', 'Company', 'Status', 'Submitted'], ',', '"', '');
+            $asText = static fn ($value) => preg_match('/^[\s]*[=+@-]/u', (string) $value) ? "'".$value : $value;
+            foreach ($rows as $r) fputcsv($f, [$asText($r->title), $asText($r->intern?->name), $asText($r->company?->name), $r->status, $r->submitted_at?->timezone('Asia/Phnom_Penh')->format('Y-m-d H:i')], ',', '"', '');
             fclose($f);
         }, 'reports-' . now()->format('Ymd') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function approve(Report $report): RedirectResponse
+    public function approve(Request $request, Report $report): RedirectResponse
     {
-        $report->update(['status' => 'approved']);
-        AppNotification::notify('report', 'របាយការណ៍ "' . $report->title . '" ត្រូវបានអនុម័ត');
+        app(PortalReportController::class)->decide($request,$report,'approved');
         return back()->with('success', 'Report approved.');
     }
 
-    public function reject(Report $report): RedirectResponse { $report->update(['status' => 'rejected']); return back()->with('success', 'Report rejected.'); }
+    public function reject(Request $request, Report $report): RedirectResponse
+    {
+        app(PortalReportController::class)->decide($request,$report,'rejected');
+        return back()->with('success', 'Report rejected.');
+    }
 }

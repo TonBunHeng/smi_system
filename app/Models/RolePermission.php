@@ -13,8 +13,8 @@ class RolePermission extends Model {
     public static function defaults(string $role): array {
         $d = [
             'admin' => array_fill_keys(array_keys(self::MODULES), [1,1,1,1]),
-            'supervisor' => ['users'=>[1,0,0,0],'companies'=>[1,1,1,0],'registrations'=>[1,1,1,0],'programs'=>[1,1,1,1],'reports'=>[1,1,0,0],'settings'=>[0,0,0,0]],
-            'intern' => ['users'=>[0,0,0,0],'companies'=>[1,0,0,0],'registrations'=>[0,0,0,0],'programs'=>[1,0,0,0],'reports'=>[1,1,0,0],'settings'=>[0,0,0,0]],
+            'supervisor' => ['users'=>[1,0,0,0],'companies'=>[1,1,1,0],'registrations'=>[1,1,1,0],'programs'=>[1,1,1,1],'reports'=>[1,1,1,0],'settings'=>[0,0,0,0]],
+            'intern' => ['users'=>[0,0,0,0],'companies'=>[1,0,0,0],'registrations'=>[1,1,0,0],'programs'=>[1,0,0,0],'reports'=>[1,1,1,0],'settings'=>[0,0,0,0]],
         ][$role] ?? [];
         return collect(self::MODULES)->map(fn ($l, $m) => array_combine(array_keys(self::ACTIONS), array_map('boolval', $d[$m] ?? [0,0,0,0])))->all();
     }
@@ -26,7 +26,6 @@ class RolePermission extends Model {
             'view' => (bool) ($rows[$m]->can_view ?? false), 'create' => (bool) ($rows[$m]->can_create ?? false),
             'edit' => (bool) ($rows[$m]->can_edit ?? false), 'delete' => (bool) ($rows[$m]->can_delete ?? false)])->all();
     }
-    /** Use in future auth checks: RolePermission::allows($user->role, 'companies', 'edit') */
     public static function allows(string $role, string $module, string $action): bool {
         return self::matrix($role)[$module][$action] ?? false;
     }

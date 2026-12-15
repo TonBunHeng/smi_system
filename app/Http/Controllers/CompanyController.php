@@ -67,6 +67,9 @@ class CompanyController extends Controller
 
     public function destroy(Company $company): RedirectResponse
     {
+        if ($company->registrations()->whereIn('registrations.status',['approved','completed'])->exists()) {
+            return back()->withErrors(['company'=>__('This assignment is in use.')]);
+        }
         if ($company->logo) Storage::disk('public')->delete($company->logo);
         $company->delete();
         return redirect()->route('companies.index')->with('success', 'Company deleted.');

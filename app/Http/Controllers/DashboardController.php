@@ -6,11 +6,12 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(): View|\Illuminate\Http\RedirectResponse
     {
+        if (auth()->user()->role !== 'admin') return redirect()->route('portal.index');
         $chart = collect(range(6, 0))->map(function ($i) {
             $m = now()->startOfMonth()->subMonths($i);
-            return ['label' => Khmer::MONTHS[$m->month],
+            return ['label' => (app()->getLocale()==='en'?$m->format('M'):Khmer::MONTHS[$m->month]),
                     'value' => Registration::whereYear('created_at', $m->year)->whereMonth('created_at', $m->month)->count()];
         });
 

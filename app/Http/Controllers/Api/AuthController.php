@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
-use App\Models\{AppNotification,User};
+use App\Models\User;
 use Illuminate\Http\{JsonResponse,Request};
 use Illuminate\Support\Facades\Hash;
 
@@ -24,10 +24,7 @@ class AuthController extends Controller
     /** New accounts start as "pending" and appear in Admin → ការចុះឈ្មោះ → រង់ចាំអនុម័ត. */
     public function register(Request $r): JsonResponse
     {
-        $d = $r->validate(['name' => 'required|string|max:180', 'email' => 'required|email|unique:users,email',
-            'student_id' => 'nullable|string|max:40|unique:users,student_id', 'password' => 'required|string|min:8|confirmed']);
-        $u = User::create($d + ['role' => 'intern', 'status' => 'pending']);
-        AppNotification::notify('registration', $u->name . ' បានដាក់ពាក្យសុំចុះឈ្មោះ');
+        app(\App\Services\StudentWorkflow::class)->register($r);
         return response()->json(['message' => 'ការចុះឈ្មោះបានជោគជ័យ សូមរង់ចាំ Admin អនុម័តគណនី'], 201);
     }
 

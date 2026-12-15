@@ -6,19 +6,11 @@ if not exist artisan (
 )
 REM The company form is now a modal, so the old page form is no longer used.
 if exist resources\views\companies\form.blade.php del resources\views\companies\form.blade.php
-
-REM Mobile API needs Laravel Sanctum (Laravel 11/12). On Laravel 10 run: composer require laravel/sanctum
-if not exist vendor\laravel\sanctum\ (
-  echo Installing Sanctum and API routes...
-  php artisan install:api --without-migration-prompt
-)
-
 php artisan migrate
 php artisan view:clear
 php artisan route:clear
 php artisan config:clear
 echo.
-echo Done. Demo data for the mobile app: php artisan db:seed
-echo Images: php artisan storage:link
-echo Mobile app server: php artisan serve --host=0.0.0.0
+echo Done. Optional: php artisan db:seed   (adds demo reports and notifications)
+echo Make sure images work: php artisan storage:link
 pause

@@ -27,7 +27,7 @@ class UserController extends Controller
         if ($r->hasFile('avatar')) $data['avatar'] = $r->file('avatar')->store('avatars', 'public');
         $user = User::create($data);
         \App\Models\AppNotification::notify('registration', $user->name . ' ត្រូវបានបន្ថែមជា ' . ucfirst($user->role));
-        // $r->boolean('send_invite') => hook your invitation Mailable / notification here
+        if ($r->boolean('send_invite')) \Illuminate\Support\Facades\Password::sendResetLink(['email'=>$user->email]);
         return redirect()->route('users.index')->with('success', 'User created.');
     }
 
@@ -43,6 +43,7 @@ class UserController extends Controller
 
     public function suspend(User $user): RedirectResponse
     {
+        abort_if($user->is(auth()->user()), 403);
         $user->update(['status' => $user->status === 'inactive' ? 'active' : 'inactive']);
         return back()->with('success', 'User status updated.');
     }
@@ -52,6 +53,9 @@ class UserController extends Controller
         $data = $this->validated($r, $user);
         if ($r->filled('password')) $data['password'] = $r->password; else unset($data['password']);
         $data['status'] = $r->boolean('is_active') ? 'active' : 'inactive';
+        if ($user->is($r->user()) && ($data['role'] !== 'admin' || $data['status'] !== 'active')) {
+            return back()->withErrors(['role' => 'អ្នកមិនអាចបិទគណនី ឬប្តូរតួនាទីរបស់អ្នកបានទេ។']);
+        }
         if ($r->hasFile('avatar')) {
             if ($user->avatar) Storage::disk('public')->delete($user->avatar);
             $data['avatar'] = $r->file('avatar')->store('avatars', 'public');
@@ -62,7 +66,13 @@ class UserController extends Controller
 
     public function destroy(User $user): RedirectResponse
     {
+        abort_if($user->is(auth()->user()), 403);
+        if (\App\Models\Registration::whereIn('status',['approved','completed'])->where(fn($q)=>$q->where('intern_id',$user->id)->orWhere('supervisor_id',$user->id))->exists()) {
+            return back()->withErrors(['user'=>__('This assignment is in use.')]);
+        }
         if ($user->avatar) Storage::disk('public')->delete($user->avatar);
+        if ($user->cv_path) Storage::disk('local')->delete($user->cv_path);
+        $user->tokens()->delete();
         $user->delete();
         return redirect()->route('users.index')->with('success', 'User deleted.');
     }

@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
-use App\Models\{AppNotification,Evaluation,Meeting,Message,Program,Registration,Report};
+use App\Models\{AppNotification,Evaluation,Meeting,Program,Registration,Report};
 use App\Support\Khmer;
 use Illuminate\Http\{JsonResponse,Request};
 use Illuminate\Support\Facades\Storage;
@@ -10,10 +10,12 @@ class InternApiController extends Controller
 {
     private function meeting(Meeting $m): array
     {
-        return ['id' => $m->id, 'title' => $m->title, 'topic' => $m->topic, 'day' => (string) $m->starts_at->day,
-            'month' => Khmer::MONTHS[$m->starts_at->month], 'year' => (string) $m->starts_at->year,
-            'start_time' => $m->starts_at->format('h:i A'),
-            'time' => $m->starts_at->format('h:i A') . ($m->ends_at ? ' - ' . $m->ends_at->format('h:i A') : '')];
+        $start=$m->starts_at->timezone('Asia/Phnom_Penh');
+        $end=$m->ends_at?->timezone('Asia/Phnom_Penh');
+        return ['kind'=>$m->kind,'id' => $m->id, 'title' => $m->title, 'topic' => $m->topic, 'day' => (string) $start->day,
+            'month' => Khmer::MONTHS[$start->month], 'year' => (string) $start->year,
+            'start_time' => $start->format('h:i A'),
+            'time' => $start->format('h:i A') . ($end ? ' - ' . $end->format('h:i A') : '')];
     }
 
     public function dashboard(Request $r): JsonResponse
@@ -31,7 +33,7 @@ class InternApiController extends Controller
     {
         $applied = Registration::where('intern_id', $r->user()->id)->pluck('program_id')->all();
         $q = trim((string) $r->query('q', '')); $type = $r->query('type');
-        $items = Program::with('company')->where('status', 'open')
+        $items = Program::with('company')->acceptingApplications()
             ->when($q !== '', fn ($x) => $x->where(fn ($w) => $w->where('title', 'like', "%$q%")->orWhereHas('company', fn ($c) => $c->where('name', 'like', "%$q%"))))
             ->when(in_array($type, ['full_time', 'part_time']), fn ($x) => $x->where('employment_type', $type))
             ->latest()->limit(50)->get()->map(fn ($p) => ['id' => $p->id, 'title' => $p->title, 'company' => $p->company?->name ?? '',
@@ -42,11 +44,7 @@ class InternApiController extends Controller
 
     public function apply(Request $r, Program $program): JsonResponse
     {
-        $u = $r->user();
-        if ($program->status !== 'open') return response()->json(['message' => 'កម្មវិធីនេះបានបិទហើយ'], 422);
-        if (Registration::where('intern_id', $u->id)->where('program_id', $program->id)->exists()) return response()->json(['message' => 'អ្នកបានដាក់ពាក្យរួចហើយ'], 422);
-        Registration::create(['intern_id' => $u->id, 'program_id' => $program->id, 'status' => 'pending', 'applied_at' => today()]);
-        AppNotification::notify('registration', $u->name . ' បានដាក់ពាក្យ ' . $program->title);
+        app(\App\Services\StudentWorkflow::class)->apply($r->user(),$program);
         return response()->json(['message' => 'ដាក់ពាក្យបានជោគជ័យ'], 201);
     }
 
@@ -54,14 +52,14 @@ class InternApiController extends Controller
     {
         $rows = Registration::with('program.company')->where('intern_id', $r->user()->id)->latest()->get();
         return response()->json(['counts' => ['all' => $rows->count(), 'pending' => $rows->where('status', 'pending')->count(),
-            'approved' => $rows->where('status', 'approved')->count(), 'rejected' => $rows->where('status', 'rejected')->count()],
+            'completed'=>$rows->where('status','completed')->count(), 'approved' => $rows->where('status', 'approved')->count(), 'rejected' => $rows->where('status', 'rejected')->count()],
             'items' => $rows->map(fn ($x) => ['id' => $x->id, 'title' => $x->program?->title ?? '', 'company' => $x->program?->company?->name ?? '',
-                'status' => in_array($x->status, ['approved', 'rejected']) ? $x->status : 'pending', 'applied_label' => Khmer::date($x->created_at)])->values()]);
+                'status' => in_array($x->status, ['approved', 'rejected','completed']) ? $x->status : 'pending', 'applied_label' => Khmer::date($x->created_at)])->values()]);
     }
 
     private function profile($u): array
     {
-        $disk = Storage::disk('public'); $cv = null;
+        $disk = Storage::disk('local'); $cv = null;
         if ($u->cv_path && $disk->exists($u->cv_path)) {
             $cv = ['name' => $u->cv_name ?: basename($u->cv_path), 'size' => number_format($disk->size($u->cv_path) / 1048576, 1) . ' MB',
                    'uploaded' => Khmer::since(\Carbon\Carbon::createFromTimestamp($disk->lastModified($u->cv_path)))];
@@ -77,21 +75,24 @@ class InternApiController extends Controller
     {
         $r->validate(['file' => 'required|file|mimes:pdf,doc,docx|max:5120']);
         $u = $r->user();
-        if ($u->cv_path) Storage::disk('public')->delete($u->cv_path);
-        $u->update(['cv_path' => $r->file('file')->store('cv', 'public'), 'cv_name' => $r->file('file')->getClientOriginalName()]);
+        $previous = $u->cv_path;
+        $path = $r->file('file')->store('cv', 'local');
+        abort_if($path === false, 500, 'Could not store the CV.');
+        $u->update(['cv_path' => $path, 'cv_name' => mb_substr($r->file('file')->getClientOriginalName(),0,180)]);
+        if ($previous) Storage::disk('local')->delete($previous);
         return response()->json(['message' => 'ផ្ទុកឡើងបានជោគជ័យ']);
     }
 
     public function deleteCv(Request $r): JsonResponse
     {
-        $u = $r->user(); if ($u->cv_path) Storage::disk('public')->delete($u->cv_path);
+        $u = $r->user(); if ($u->cv_path) Storage::disk('local')->delete($u->cv_path);
         $u->update(['cv_path' => null, 'cv_name' => null]);
         return response()->json(['message' => 'ok']);
     }
 
     private function report(Report $x): array
     {
-        return ['id' => $x->id, 'type' => $x->type, 'title' => $x->title, 'notes' => $x->notes,
+        return ['id' => $x->id, 'registration_id'=>$x->registration_id,'review_status'=>$x->status,'feedback'=>$x->feedback,'type' => $x->type, 'title' => $x->title, 'notes' => $x->notes,
             'period_label' => $x->period_start && $x->period_end ? Khmer::periodShort($x->period_start, $x->period_end) : '',
             'status' => $x->status === 'draft' ? 'draft' : 'submitted'];
     }
@@ -104,27 +105,20 @@ class InternApiController extends Controller
 
     public function storeReport(Request $r): JsonResponse
     {
-        $d = $r->validate(['type' => 'required|in:weekly,final', 'notes' => 'nullable|string|max:5000', 'submit' => 'required|boolean']);
-        $u = $r->user(); $weekly = $d['type'] === 'weekly';
-        $week = $weekly ? ((int) Report::where('intern_id', $u->id)->where('type', 'weekly')->max('week_number')) + 1 : null;
-        $rep = Report::create(['intern_id' => $u->id, 'type' => $d['type'], 'week_number' => $week, 'notes' => $d['notes'] ?? null,
-            'company_id' => Registration::with('program')->where('intern_id', $u->id)->where('status', 'approved')->first()?->program?->company_id,
-            'title' => $weekly ? 'របាយការណ៍ សប្តាហ៍ទី ' . $week : 'របាយការណ៍ចុងក្រោយ',
-            'period_start' => $weekly ? now()->startOfWeek() : null, 'period_end' => $weekly ? now()->endOfWeek() : null,
-            'status' => $d['submit'] ? 'pending' : 'draft', 'submitted_at' => $d['submit'] ? now() : null]);
-        if ($d['submit']) AppNotification::notify('report', $u->name . ' បានដាក់ស្នើ ' . $rep->title);
+        $rep=app(\App\Services\StudentWorkflow::class)->submit($r);
         return response()->json($this->report($rep), 201);
     }
 
     public function updateReport(Request $r, Report $report): JsonResponse
     {
         abort_unless($report->intern_id === $r->user()->id, 403);
+        if ($report->registration_id) $report->registration->authorizeAccess($r->user(),true);
         if (!in_array($report->status, ['draft', 'pending'])) return response()->json(['message' => 'របាយការណ៍នេះត្រូវបានត្រួតពិនិត្យរួច មិនអាចកែបាន'], 422);
         $d = $r->validate(['notes' => 'nullable|string|max:5000', 'submit' => 'required|boolean']);
         $report->notes = $d['notes'] ?? null;
         if ($d['submit'] && $report->status === 'draft') {
             $report->status = 'pending'; $report->submitted_at = now();
-            AppNotification::notify('report', $r->user()->name . ' បានដាក់ស្នើ ' . $report->title);
+            app(\App\Services\StudentWorkflow::class)->notifyReviewers($report);
         }
         $report->save();
         return response()->json($this->report($report));
@@ -133,19 +127,11 @@ class InternApiController extends Controller
     public function evaluation(Request $r): JsonResponse
     {
         $u = $r->user(); $ev = Evaluation::where('intern_id', $u->id)->latest('evaluated_at')->latest('id')->first();
-        $avg = $ev ? ($ev->professionalism + $ev->communication) / 2 : null;
+        $avg = $ev ? $ev->grade / 20 : null;
         $label = $avg === null ? null : match (true) { $avg >= 4.5 => 'ល្អប្រសើរ / Excellent', $avg >= 3.5 => 'ល្អ / Good', $avg >= 2.5 => 'មធ្យម / Average', default => 'ត្រូវកែលម្អ / Needs improvement' };
-        return response()->json(['evaluation' => $ev ? ['professionalism' => $ev->professionalism, 'communication' => $ev->communication] : null,
+        return response()->json(['evaluation' => $ev ? ['grade'=>$ev->grade,'notes'=>$ev->notes,'technical'=>$ev->technical,'professionalism' => $ev->professionalism, 'communication' => $ev->communication] : null,
             'overall_label' => $label,
-            'meetings' => Meeting::where('intern_id', $u->id)->where('starts_at', '>=', now()->startOfDay())->orderBy('starts_at')->limit(5)->get()->map(fn ($m) => $this->meeting($m))]);
-    }
-
-    public function sendMessage(Request $r): JsonResponse
-    {
-        $d = $r->validate(['body' => 'required|string|max:2000']); $u = $r->user();
-        Message::create(['from_user_id' => $u->id, 'body' => $d['body']]);
-        AppNotification::notify('info', 'សារពី ' . $u->name, mb_substr($d['body'], 0, 120));
-        return response()->json(['message' => 'ផ្ញើសារបានជោគជ័យ'], 201);
+            'meetings' => Meeting::where('intern_id', $u->id)->where('starts_at', '>=', now('Asia/Phnom_Penh')->startOfDay()->utc())->orderBy('starts_at')->limit(5)->get()->map(fn ($m) => $this->meeting($m))]);
     }
 
     public function notifications(Request $r): JsonResponse

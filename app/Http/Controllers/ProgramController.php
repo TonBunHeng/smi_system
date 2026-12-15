@@ -25,7 +25,9 @@ class ProgramController extends Controller
     public function show(Program $program): View { return view('generic.show', ['title' => 'Program', 'item' => $program->load('company')]); }
     public function edit(Program $program): RedirectResponse { return redirect()->route('programs.index'); }
     public function update(Request $r, Program $program): RedirectResponse { $program->update($this->rules($r)); return redirect()->route('programs.index'); }
-    public function destroy(Program $program): RedirectResponse { $program->delete(); return redirect()->route('programs.index'); }
+    public function destroy(Program $program): RedirectResponse {
+        if ($program->registrations()->whereIn('status',['approved','completed'])->exists()) return back()->withErrors(['program'=>__('This assignment is in use.')]);
+        $program->delete(); return redirect()->route('programs.index'); }
     private function rules(Request $r): array
     {
         return $r->validate(['company_id' => 'required|exists:companies,id', 'title' => 'required|string|max:180', 'department' => 'nullable|string|max:120', 'description' => 'nullable|string', 'slots' => 'required|integer|min:1', 'start_date' => 'required|date', 'end_date' => 'required|date|after_or_equal:start_date', 'employment_type' => 'nullable|in:full_time,part_time', 'status' => 'required|in:draft,open,closed']);

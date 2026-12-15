@@ -11,33 +11,61 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\SessionController;
 
-Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-// add / edit happen in modals on the index page
-Route::post('companies/{company}/suspend', [CompanyController::class, 'suspend'])->name('companies.suspend');
-Route::resource('companies', CompanyController::class)->except(['create', 'edit']);
-Route::resource('programs', ProgramController::class);
-Route::get('applications', [ApplicationController::class, 'index'])->name('registrations.applications');
-Route::post('applications/{registration}/approve', [ApplicationController::class, 'approve'])->name('registrations.applications.approve');
-Route::post('applications/{registration}/reject', [ApplicationController::class, 'reject'])->name('registrations.applications.reject');
-Route::post('registrations/{user}/approve', [RegistrationController::class, 'approve'])->name('registrations.approve');
-Route::post('registrations/{user}/reject', [RegistrationController::class, 'reject'])->name('registrations.reject');
-Route::resource('registrations', RegistrationController::class)->only(['index','show','update','destroy']);
-Route::post('users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
-Route::resource('users', UserController::class)->only(['index','show','store','update','destroy']);
+require __DIR__.'/portal.php';
 
-Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
-Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
-Route::post('reports/{report}/approve', [ReportController::class, 'approve'])->name('reports.approve');
-Route::post('reports/{report}/reject', [ReportController::class, 'reject'])->name('reports.reject');
+Route::get('/', [DashboardController::class, 'index'])->middleware(['auth','active.role:admin,supervisor,intern'])->name('dashboard');
 
-Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
-Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.readAll');
-Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+Route::middleware('guest')->group(function () {
+    Route::view('login', 'auth.login')->name('login');
+    Route::post('login', [SessionController::class, 'store'])->middleware('throttle:10,1')->name('login.store');
+});
 
-Route::get('permissions', [PermissionController::class, 'index'])->name('permissions.index');
-Route::post('permissions', [PermissionController::class, 'update'])->name('permissions.update');
+Route::post('logout', [SessionController::class, 'destroy'])->middleware('auth')->name('logout');
 
-Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
-Route::post('settings', [SettingController::class, 'update'])->name('settings.update');
-Route::post('settings/reset', [SettingController::class, 'reset'])->name('settings.reset');
+Route::middleware(['auth', 'active.role:admin'])->group(function () {
+
+
+    Route::middleware('permission:companies')->group(function () {
+        Route::post('companies/{company}/suspend', [CompanyController::class, 'suspend'])->name('companies.suspend');
+        Route::resource('companies', CompanyController::class)->except(['create', 'edit']);
+    });
+
+    Route::middleware('permission:programs')->group(function () {
+        Route::resource('programs', ProgramController::class);
+    });
+
+    Route::middleware('permission:registrations')->group(function () {
+        Route::get('applications', [ApplicationController::class, 'index'])->name('registrations.applications');
+        Route::post('applications/{registration}/approve', [ApplicationController::class, 'approve'])->name('registrations.applications.approve');
+        Route::post('applications/{registration}/reject', [ApplicationController::class, 'reject'])->name('registrations.applications.reject');
+        Route::post('registrations/{user}/approve', [RegistrationController::class, 'approve'])->name('registrations.approve');
+        Route::post('registrations/{user}/reject', [RegistrationController::class, 'reject'])->name('registrations.reject');
+        Route::resource('registrations', RegistrationController::class)->only(['index','show','update','destroy']);
+    });
+
+    Route::middleware('permission:users')->group(function () {
+        Route::post('users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
+        Route::resource('users', UserController::class)->only(['index','show','store','update','destroy']);
+    });
+
+    Route::middleware('permission:reports')->group(function () {
+        Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
+        Route::post('reports/{report}/approve', [ReportController::class, 'approve'])->name('reports.approve');
+        Route::post('reports/{report}/reject', [ReportController::class, 'reject'])->name('reports.reject');
+    });
+
+    Route::middleware('permission:settings')->group(function () {
+        Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
+        Route::post('settings', [SettingController::class, 'update'])->name('settings.update');
+        Route::post('settings/reset', [SettingController::class, 'reset'])->name('settings.reset');
+    });
+
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.readAll');
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+    Route::get('permissions', [PermissionController::class, 'index'])->name('permissions.index');
+    Route::post('permissions', [PermissionController::class, 'update'])->name('permissions.update');
+});

@@ -1,11 +1,11 @@
-@extends('layouts.app') @section('title','ការជូនដំណឹង') @section('mainclass','pg-mod') @section('content')
+@extends('layouts.app') @section('title',__('Notifications')) @section('mainclass','pg-mod') @section('content')
 @use('App\Support\Khmer')
 @php $icons=['urgent'=>['clock','urgent'],'registration'=>['user-check','reg'],'report'=>['file','ok'],'company'=>['building','muted'],'info'=>['bell','muted']]; @endphp
 <div class="mod-toolbar">
-  <a class="chip {{ $filter==='all'?'on':'' }}" href="{{ route('notifications.index') }}">ទាំងអស់</a>
-  <a class="chip {{ $filter==='unread'?'on':'' }}" href="{{ route('notifications.index',['filter'=>'unread']) }}">មិនទាន់អាន · {{ $unread }}</a>
-  <a class="chip {{ $filter==='urgent'?'on':'' }}" href="{{ route('notifications.index',['filter'=>'urgent']) }}">បន្ទាន់ · {{ $urgent }}</a>
-  <form class="ms-auto" method="post" action="{{ route('notifications.readAll') }}">@csrf<button class="btn-line"><x-icon name="checks" :size="16"/> សម្គាល់ថាបានអានទាំងអស់</button></form>
+  <a class="chip {{ $filter==='all'?'on':'' }}" href="{{ route('notifications.index') }}">{{ __('All') }}</a>
+  <a class="chip {{ $filter==='unread'?'on':'' }}" href="{{ route('notifications.index',['filter'=>'unread']) }}">{{ __('Unread') }} · {{ $unread }}</a>
+  <a class="chip {{ $filter==='urgent'?'on':'' }}" href="{{ route('notifications.index',['filter'=>'urgent']) }}">{{ __('Urgent') }} · {{ $urgent }}</a>
+  <form class="ms-auto" method="post" action="{{ route('notifications.readAll') }}">@csrf<button class="btn-line"><x-icon name="checks" :size="16"/> {{ __('Mark all read') }}</button></form>
 </div>
 @forelse($groups as $label=>$items)
   <div class="grp">{{ $label }}</div>
@@ -20,6 +20,6 @@
     </form>
   @endforeach
 @empty
-  <p class="text-muted">គ្មានការជូនដំណឹង</p>
+  <p class="text-muted">{{ __('No notifications') }}</p>
 @endforelse
 @endsection

@@ -2,24 +2,53 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
+use App\Jobs\TelegramAlert;
+use App\Models\Activity;
+use App\Models\AppNotification;
+use App\Models\Attendance;
+use App\Models\Certificate;
+use App\Models\Cohort;
+use App\Models\Company;
+use App\Models\Document;
+use App\Models\Evaluation;
+use App\Models\Meeting;
+use App\Models\Program;
+use App\Models\Registration;
+use App\Models\Report;
+use App\Models\RolePermission;
+use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        //
-    }
-
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         Schema::defaultStringLength(191);
+        foreach ([Attendance::class, Certificate::class, Cohort::class, Company::class, Document::class,
+            Evaluation::class, Meeting::class, Program::class, Registration::class, Report::class,
+            RolePermission::class, Setting::class, User::class] as $model) {
+            foreach (['created', 'updated', 'deleted'] as $event) {
+                $model::$event(function ($item) use ($event) {
+                    $action = $event;
+                    if ($event === 'updated' && $item->wasChanged('status')) {
+                        $action = 'status.'.$item->status;
+                    }
+                    Activity::record($action, $item);
+                });
+            }
+        }
+        User::updating(function (User $user) {
+            if ($user->isDirty('email')) {
+                $user->email_verified_at = null;
+            }
+        });
+        AppNotification::created(function (AppNotification $notice) {
+            if (config('services.telegram.token') && config('services.telegram.chat') &&
+                in_array($notice->type, ['urgent', 'registration', 'report'])) {
+                TelegramAlert::dispatch('Smart Internship · '.$notice->title)->afterCommit();
+            }
+        });
     }
 }

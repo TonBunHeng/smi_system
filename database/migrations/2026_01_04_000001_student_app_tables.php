@@ -16,10 +16,10 @@ return new class extends Migration {
         });
         Schema::table('programs', fn (Blueprint $t) => $t->string('employment_type', 20)->default('full_time'));
         Schema::table('reports', function (Blueprint $t) {
-            $t->string('type', 20)->default('weekly');          // weekly | final
+            $t->string('type', 20)->default('weekly');
             $t->unsignedInteger('week_number')->nullable();
             $t->date('period_start')->nullable();
-            $t->date('period_end')->nullable();                 // status also allows 'draft'
+            $t->date('period_end')->nullable();
         });
         Schema::table('app_notifications', fn (Blueprint $t) => $t->foreignId('user_id')->nullable()->after('id')->index());
 
@@ -54,10 +54,18 @@ return new class extends Migration {
 
     public function down(): void
     {
-        Schema::dropIfExists('messages'); Schema::dropIfExists('evaluations'); Schema::dropIfExists('meetings');
-        Schema::table('app_notifications', fn (Blueprint $t) => $t->dropColumn('user_id'));
+        Schema::dropIfExists('messages');
+        Schema::dropIfExists('evaluations');
+        Schema::dropIfExists('meetings');
+        Schema::table('app_notifications', function (Blueprint $t) {
+            $t->dropIndex(['user_id']);
+            $t->dropColumn('user_id');
+        });
         Schema::table('reports', fn (Blueprint $t) => $t->dropColumn(['type', 'week_number', 'period_start', 'period_end']));
         Schema::table('programs', fn (Blueprint $t) => $t->dropColumn('employment_type'));
-        Schema::table('users', fn (Blueprint $t) => $t->dropColumn(['student_id', 'birth_date', 'location', 'major', 'cv_path', 'cv_name']));
+        Schema::table('users', function (Blueprint $t) {
+            $t->dropUnique(['student_id']);
+            $t->dropColumn(['student_id', 'birth_date', 'location', 'major', 'cv_path', 'cv_name']);
+        });
     }
 };

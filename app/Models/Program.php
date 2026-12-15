@@ -1,4 +1,33 @@
 <?php
+
 namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-class Program extends Model { protected $fillable=['employment_type','company_id','title','department','description','slots','start_date','end_date','status']; public function company(){return $this->belongsTo(Company::class);} public function registrations(){return $this->hasMany(Registration::class);} }
+
+class Program extends Model
+{
+    protected $fillable = ['employment_type', 'company_id', 'title', 'department', 'description', 'slots', 'start_date', 'end_date', 'status'];
+
+    public function company()
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function registrations()
+    {
+        return $this->hasMany(Registration::class);
+    }
+
+    public function scopeAcceptingApplications(Builder $query): Builder
+    {
+        return $query->where('status', 'open')->where('end_date', '>=', now('Asia/Phnom_Penh')->toDateString())
+            ->whereHas('company', fn ($q) => $q->where('status', 'active'))
+            ->where('slots', '>', Registration::selectRaw('count(*)')->whereColumn('program_id', 'programs.id')->where('status', 'approved'));
+    }
+
+    public function available(): bool
+    {
+        return self::acceptingApplications()->whereKey($this->id)->exists();
+    }
+}

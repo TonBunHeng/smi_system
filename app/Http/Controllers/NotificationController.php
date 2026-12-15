@@ -22,11 +22,11 @@ class NotificationController extends Controller
         $q = AppNotification::whereNull('user_id')->latest();
         if ($filter === 'unread') $q->whereNull('read_at');
         if ($filter === 'urgent') $q->where('type', 'urgent');
-        $groups = $q->limit(100)->get()->groupBy(fn ($n) => $n->created_at->isToday() ? 'ថ្ងៃនេះ' : ($n->created_at->isYesterday() ? 'ម្សិលមិញ' : 'មុននេះ'));
+        $groups = $q->limit(100)->get()->groupBy(fn ($n) => $n->created_at->isToday() ? __('Today') : ($n->created_at->isYesterday() ? __('Yesterday') : __('Earlier')));
         return view('notifications.index', ['groups' => $groups, 'filter' => $filter,
             'unread' => AppNotification::whereNull('user_id')->whereNull('read_at')->count(), 'urgent' => AppNotification::whereNull('user_id')->where('type', 'urgent')->count()]);
     }
 
-    public function read(AppNotification $notification): RedirectResponse { $notification->update(['read_at' => now()]); return back(); }
+    public function read(AppNotification $notification): RedirectResponse { abort_unless(is_null($notification->user_id),403); $notification->update(['read_at' => now()]); return back(); }
     public function readAll(): RedirectResponse { AppNotification::whereNull('user_id')->whereNull('read_at')->update(['read_at' => now()]); return back(); }
 }

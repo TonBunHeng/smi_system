@@ -1,0 +1,238 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\TelegramAlert;
+use App\Models\AppNotification;
+use App\Models\Attendance;
+use App\Models\Cohort;
+use App\Models\Document;
+use App\Models\Evaluation;
+use App\Models\Registration;
+use App\Models\Report;
+use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer;
+use Tests\TestCase;
+
+class WorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected string $seeder = \Database\Seeders\StarterSeeder::class;
+
+    private function person(string $role): User
+    {
+        return User::where('role', $role)->firstOrFail();
+    }
+
+    private function another(string $role): User
+    {
+        return User::create(['role' => $role, 'name' => 'New '.$role, 'email' => $role.'2@example.com', 'password' => 'password', 'status' => 'active']);
+    }
+
+    public function test_web_registration_requires_admin_approval_and_only_creates_students(): void
+    {
+        Notification::fake();
+        Queue::fake();
+        config(['services.telegram.token' => 'fake', 'services.telegram.chat' => '123']);
+        $credentials = ['email' => 'student3@example.org', 'password' => 'new-password'];
+        $this->get('/portal/register')->assertOk();
+        $this->post('/portal/register', $credentials + ['name' => 'Student 3', 'role' => 'supervisor', 'status' => 'active',
+            'password_confirmation' => $credentials['password']])->assertRedirect('/portal/login');
+        $student = User::where('email', $credentials['email'])->firstOrFail();
+        $this->assertSame('pending', $student->status);
+        $this->assertSame('intern', $student->role);
+        Notification::assertSentTo($student, VerifyEmail::class);
+        Queue::assertPushed(TelegramAlert::class, fn ($job) => str_contains($job->text, 'Student 3'));
+        $this->post('/portal/login', $credentials)->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->actingAs($this->person('admin'))->post("/registrations/$student->id/approve")->assertRedirect();
+        $this->post('/logout');
+        $this->post('/portal/login', $credentials)->assertRedirect('/portal');
+        $this->assertAuthenticatedAs($student);
+    }
+
+    public function test_application_approval_and_assignment_respect_program_capacity(): void
+    {
+        $intern = $this->another('intern');
+        $this->actingAs($intern)->post('/opportunities/1')->assertSessionHasNoErrors();
+        $p = Registration::where('intern_id', $intern->id)->firstOrFail();
+        $program = $p->program;
+        $program->update(['slots' => 1]);
+        $data = ['program_id' => $program->id, 'intern_id' => $intern->id, 'supervisor_id' => $this->person('supervisor')->id];
+        $this->actingAs($this->person('admin'))->post("/applications/$p->id/approve")->assertSessionHasErrors('assignment');
+        $this->post('/assignments', $data)->assertSessionHasErrors('program_id');
+        $this->put("/registrations/$p->id", ['status' => 'approved'])->assertSessionHasErrors('status');
+        $program->update(['slots' => 2, 'status' => 'closed']);
+        $this->post("/applications/$p->id/approve")->assertSessionHasErrors('assignment');
+        $this->assertSame('pending', $p->refresh()->status);
+        $program->update(['status' => 'open']);
+        $this->post("/applications/$p->id/approve")->assertSessionHasNoErrors();
+        $this->assertSame('approved', $p->refresh()->status);
+        $this->post('/assignments', $data)->assertSessionHasNoErrors();
+        $this->post("/applications/$p->id/reject")->assertSessionHasErrors('assignment');
+        $this->assertEquals($data['supervisor_id'], $p->refresh()->supervisor_id);
+    }
+
+    public function test_student_and_supervisor_login_and_role_pages(): void
+    {
+        $this->get('/portal/login')->assertOk();
+        foreach (['supervisor', 'intern'] as $role) {
+            $this->post('/portal/login', ['email' => $role.'@example.com', 'password' => 'password'])->assertRedirect('/portal');
+            foreach (['portal', 'submissions', 'calendar', 'inbox', 'attendance', 'messages', 'evaluations', 'certificates', 'documents'] as $uri) {
+                $this->get('/'.$uri)->assertOk();
+            }
+            if ($role === 'intern') {
+                $this->get('/opportunities')->assertOk();
+            }
+            foreach (['imports', 'activities', 'assignments', 'academics', 'users', 'reports', 'settings', 'analytics'] as $uri) {
+                $this->get('/'.$uri)->assertForbidden();
+            }
+            $this->post('/logout');
+        }
+        $this->actingAs($this->person('admin'));
+        foreach (['academics', 'assignments', 'documents', 'calendar', 'messages', 'activities', 'evaluations', 'analytics', 'certificates', 'imports', 'attendance'] as $uri) {
+            $this->get('/'.$uri)->assertOk();
+        }
+        $this->post('/preferences', ['language' => 'en', 'theme' => 'dark'])->assertRedirect();
+        $this->get('/')->assertSee('Dashboard')->assertSee('data-bs-theme="dark"', false);
+        $this->post('/preferences', ['language' => 'km']);
+        $this->get('/')->assertSee('ផ្ទាំងគ្រប់គ្រង');
+    }
+
+    public function test_application_to_final_grade_and_certificate(): void
+    {
+        $intern = $this->another('intern');
+        $supervisor = $this->person('supervisor');
+        $admin = $this->person('admin');
+        $this->actingAs($intern)->post('/opportunities/1')->assertRedirect()->assertSessionHasNoErrors();
+        $p = Registration::where('intern_id', $intern->id)->firstOrFail();
+        $this->actingAs($admin)->post('/academics', ['academic_year' => '2026-27', 'semester' => '2', 'major' => 'IT', 'batch' => 'A', 'department' => 'Science'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->post('/assignments', ['intern_id' => $intern->id, 'program_id' => 1, 'supervisor_id' => $supervisor->id, 'cohort_id' => Cohort::firstOrFail()->id])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertEquals('approved', $p->refresh()->status);
+        $this->post("/assignments/$p->id/complete")->assertSessionHasErrors('assignment');
+        $this->actingAs($intern)->post('/submissions', ['registration_id' => $p->id, 'type' => 'final', 'notes' => 'Final work'])->assertRedirect();
+        $report = $p->reports()->firstOrFail();
+        $this->actingAs($supervisor)->get('/submissions')->assertSee('Final work');
+        $this->post("/submissions/$report->id/review", ['status' => 'approved', 'feedback' => 'Good'])->assertRedirect();
+        $this->assertEquals('approved', $report->fresh()->status);
+        $this->post('/evaluations', ['registration_id' => $p->id, 'professionalism' => 4, 'technical' => 3, 'communication' => 5, 'notes' => 'Ready'])->assertRedirect();
+        $this->assertEquals(80, Evaluation::firstOrFail()->grade);
+        $this->actingAs($admin)->get('/analytics?by=academic_year')->assertSee('2026-27');
+        $this->post("/assignments/$p->id/complete")->assertRedirect('/certificates/1');
+        $this->assertSame('completed', $p->refresh()->status);
+        $this->post("/assignments/$p->id/complete")->assertRedirect('/certificates/1');
+        $this->assertDatabaseCount('certificates', 1);
+        $this->assertDatabaseHas('activities', ['actor_id' => $supervisor->id, 'subject' => 'Report', 'action' => 'status.approved']);
+        $this->actingAs($intern)->get('/certificates/1')->assertOk()->assertSee('80/100');
+        $this->actingAs($this->person('intern'))->get('/certificates/1')->assertForbidden();
+    }
+
+    public function test_attendance_is_scoped_signed_and_time_limited(): void
+    {
+        $this->freezeTime();
+        $this->actingAs($this->person('supervisor'))->get('/attendance/1/code')->assertOk()->assertSee('data:image/svg+xml', false);
+        $url = URL::temporarySignedRoute('attendance.scan', now()->addMinutes(5), ['placement' => 1, 'action' => 'in']);
+        $this->actingAs($this->another('intern'))->post($url)->assertForbidden();
+        $this->actingAs($this->person('intern'))->get($url)->assertOk();
+        $this->post($url)->assertRedirect('/attendance');
+        $this->post($url)->assertSessionHasErrors('attendance');
+        $this->travel(90)->minutes();
+        $this->post($url)->assertForbidden();
+        $this->post('/attendance/1/punch', ['action' => 'out'])->assertRedirect('/attendance');
+        $this->assertEquals(1.5, Attendance::firstOrFail()->hours);
+        $this->assertEquals('qr', Attendance::firstOrFail()->method);
+        $this->assertDatabaseCount('attendances', 1);
+    }
+
+    public function test_private_documents_reports_calendar_and_chat_are_scoped(): void
+    {
+        Storage::fake('local');
+        $intern = $this->person('intern');
+        $supervisor = $this->person('supervisor');
+        $outsider = $this->another('supervisor');
+        $this->actingAs($intern)->post('/documents', ['registration_id' => 1, 'kind' => 'agreement', 'file' => UploadedFile::fake()->create('agreement.pdf', 42, 'application/pdf')])->assertRedirect();
+        $doc = Document::firstOrFail();
+        Storage::disk('local')->assertExists($doc->path);
+        $this->postJson('/messages', ['to_user_id' => $supervisor->id, 'body' => 'Private message'])->assertCreated();
+        $this->actingAs($supervisor)->getJson("/messages/$intern->id")->assertJsonPath('items.0.body', 'Private message');
+        $this->get('/documents/1')->assertDownload('agreement.pdf');
+        $this->post('/calendar', ['kind' => 'deadline', 'title' => 'Weekly notes', 'starts_at' => now('Asia/Phnom_Penh')->addHour()->format('Y-m-d\TH:i'), 'registration_id' => 1])->assertRedirect();
+        $this->artisan('internships:remind')->assertExitCode(0);
+        $this->artisan('internships:remind')->assertExitCode(0);
+        $this->assertEquals(1, AppNotification::where('key', 'due:1')->count());
+        $this->actingAs($outsider)->get('/documents/1')->assertForbidden();
+        $this->getJson("/messages/$intern->id")->assertForbidden();
+        $this->delete('/calendar/1')->assertForbidden();
+        $this->post('/evaluations', ['registration_id' => 1, 'technical' => 4, 'communication' => 4, 'professionalism' => 4, 'notes' => 'Other'])->assertForbidden();
+        $this->actingAs($intern)->post('/submissions', ['registration_id' => 1, 'type' => 'weekly', 'notes' => 'Private report']);
+        $report = Report::latest('id')->firstOrFail();
+        $this->actingAs($outsider)->get('/submissions')->assertDontSee('Private report');
+        $this->post("/submissions/$report->id/review", ['status' => 'approved'])->assertForbidden();
+        $this->actingAs($intern)->delete('/documents/1')->assertRedirect();
+        Storage::disk('local')->assertMissing($doc->path);
+    }
+
+    public function test_excel_csv_and_invalid_files(): void
+    {
+        $this->actingAs($this->person('admin'));
+        $csv = "name,email,student_id,major,phone\nTest,test@example.com,A001,IT,0123\n";
+        $this->post('/imports', ['type' => 'students', 'sheet' => UploadedFile::fake()->createWithContent('students.csv', $csv)])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('users', ['student_id' => 'A001', 'status' => 'pending']);
+        $this->post('/imports', ['type' => 'students', 'sheet' => UploadedFile::fake()->createWithContent('students.csv', $csv)])->assertSessionHasErrors();
+        $this->assertDatabaseCount('users', 4);
+        $file = tempnam(sys_get_temp_dir(), 'import');
+        try {
+            $writer = new Writer;
+            $writer->openToFile($file);
+            $writer->addRow(Row::fromValues(['name', 'industry', 'email', 'phone', 'address']));
+            $writer->addRow(Row::fromValues(['Studio', 'Design', 'studio@example.org', '012345', 'Phnom Penh']));
+            $writer->close();
+            $this->post('/imports', ['type' => 'companies', 'sheet' => UploadedFile::fake()->createWithContent('sample.xlsx', file_get_contents($file))])->assertRedirect()->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('companies', ['name' => 'Studio', 'status' => 'pending']);
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function test_password_reset_and_email_verification(): void
+    {
+        Notification::fake();
+        $intern = $this->person('intern');
+        $this->get('/forgot-password')->assertOk();
+        $this->post('/forgot-password', ['email' => $intern->email])->assertRedirect();
+        Notification::assertSentTo($intern, ResetPassword::class, function ($notification) use ($intern) {
+            $this->get('/reset-password/'.$notification->token)->assertOk();
+            $this->post('/reset-password', ['email' => $intern->email, 'token' => $notification->token, 'password' => 'new-secret', 'password_confirmation' => 'new-secret'])->assertRedirect('/portal/login');
+
+            return true;
+        });
+        $this->assertTrue(Hash::check('new-secret', $intern->refresh()->password));
+        $this->actingAs($intern)->post('/email/verification-notification')->assertRedirect();
+        Notification::assertSentTo($intern, VerifyEmail::class, function ($notification) use ($intern) {
+            $this->get($notification->toMail($intern)->actionUrl)->assertRedirect();
+
+            return true;
+        });
+        $this->assertTrue($intern->refresh()->hasVerifiedEmail());
+    }
+
+    public function test_telegram_job_uses_configured_chat(): void
+    {
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true])]);
+        config(['services.telegram.token' => 'fake', 'services.telegram.chat' => '123']);
+        (new TelegramAlert('Deadline'))->handle();
+        Http::assertSent(fn ($r) => $r['chat_id'] === '123' && $r['text'] === 'Deadline');
+    }
+}

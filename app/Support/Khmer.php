@@ -9,6 +9,7 @@ class Khmer
 
     public static function digits($v): string
     {
+        if (app()->getLocale()==='en') return (string) $v;
         return strtr((string) $v, ['0' => '០', '1' => '១', '2' => '២', '3' => '៣', '4' => '៤', '5' => '៥', '6' => '៦', '7' => '៧', '8' => '៨', '9' => '៩']);
     }
 
@@ -17,6 +18,7 @@ class Khmer
     {
         if (!$d) return '—';
         $d = Carbon::parse($d);
+        if (app()->getLocale()==='en') return $d->format('d M Y');
         return self::digits($d->day) . ' ' . self::MONTHS[$d->month] . ' ' . self::digits($d->year);
     }
 
@@ -25,12 +27,14 @@ class Khmer
     {
         if (!$a || !$b) return '—';
         $a = Carbon::parse($a); $b = Carbon::parse($b);
+        if (app()->getLocale()==='en') return $a->format('M Y').' – '.$b->format('M Y');
         return self::MONTHS[$a->month] . ' - ' . self::MONTHS[$b->month] . ' ' . self::digits($b->year);
     }
 
     /** ២ ម៉ោងមុន / ៥ នាទីមុន / ២ ថ្ងៃមុន */
     public static function since($d): string
     {
+        if (app()->getLocale()==='en') return Carbon::parse($d)->locale('en')->diffForHumans();
         $s = max(0, now()->timestamp - Carbon::parse($d)->timestamp);
         if ($s < 60) return 'ឥឡូវនេះ';
         if ($s < 3600) return self::digits(intdiv($s, 60)) . ' នាទីមុន';
@@ -43,7 +47,8 @@ class Khmer
     /** ថ្ងៃនេះ / ម្សិលមិញ / ១សប្តាហ៍មុន / មិនទាន់ចូល */
     public static function lastSeen($d): string
     {
-        if (!$d) return 'មិនទាន់ចូល';
+        if (!$d) return __('Never');
+        if (app()->getLocale()==='en') return self::since($d);
         $d = Carbon::parse($d);
         if ($d->isToday()) return 'ថ្ងៃនេះ';
         if ($d->isYesterday()) return 'ម្សិលមិញ';
@@ -63,6 +68,7 @@ class Khmer
 
     public static function status(string $s): string
     {
+        if (app()->getLocale()==='en') return ucfirst($s);
         return ['active' => 'សកម្ម', 'pending' => 'រង់ចាំអនុម័ត', 'inactive' => 'អសកម្ម', 'rejected' => 'បានបដិសេធ',
                 'open' => 'កំពុងបើក', 'draft' => 'សេចក្តីព្រាង', 'closed' => 'បានបិទ'][$s] ?? $s;
     }

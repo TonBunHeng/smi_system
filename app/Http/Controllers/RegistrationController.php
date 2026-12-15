@@ -1,9 +1,13 @@
 <?php
+
 namespace App\Http\Controllers;
-use App\Models\{Registration,User};
+
+use App\Models\AppNotification;
+use App\Models\Registration;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Illuminate\Http\RedirectResponse;
 
 class RegistrationController extends Controller
 {
@@ -13,13 +17,46 @@ class RegistrationController extends Controller
         $tab = in_array($request->query('tab'), ['approved', 'rejected']) ? $request->query('tab') : 'pending';
         $status = ['pending' => 'pending', 'approved' => 'active', 'rejected' => 'rejected'][$tab];
         $users = User::whereIn('role', ['intern', 'supervisor'])->where('status', $status)->latest()->get();
+
         return view('registrations.index', compact('users', 'tab'));
     }
 
-    public function approve(User $user): RedirectResponse { $user->update(['status' => 'active']); \App\Models\AppNotification::notify('registration', $user->name . ' ត្រូវបានអនុម័តការចុះឈ្មោះ'); return back()->with('success', 'Approved.'); }
-    public function reject(User $user): RedirectResponse { $user->update(['status' => 'rejected']); return back()->with('success', 'Rejected.'); }
+    public function approve(User $user): RedirectResponse
+    {
+        abort_if($user->role === 'admin', 403);
+        $user->update(['status' => 'active']);
+        AppNotification::notifyUser($user->id, 'registration', __('Account approved.'));
+        AppNotification::notify('registration', $user->name.' ត្រូវបានអនុម័តការចុះឈ្មោះ');
 
-    public function show(Registration $registration): View { return view('generic.show', ['title' => 'Registration', 'item' => $registration->load(['program.company', 'intern', 'supervisor'])]); }
-    public function update(Request $r, Registration $registration): RedirectResponse { $registration->update($r->validate(['status' => 'required|in:pending,approved,rejected,completed', 'supervisor_id' => 'nullable|exists:users,id', 'notes' => 'nullable|string'])); return back(); }
-    public function destroy(Registration $registration): RedirectResponse { $registration->delete(); return back(); }
+        return back()->with('success', 'Approved.');
+    }
+
+    public function reject(User $user): RedirectResponse
+    {
+        abort_if($user->role === 'admin', 403);
+        $user->update(['status' => 'rejected']);
+
+        return back()->with('success', 'Rejected.');
+    }
+
+    public function show(Registration $registration): View
+    {
+        return view('generic.show', ['title' => 'Registration', 'item' => $registration->load(['program.company', 'intern', 'supervisor'])]);
+    }
+
+    public function update(Request $r, Registration $registration): RedirectResponse
+    {
+        abort_if($registration->status === 'completed', 403);
+        $registration->update($r->validate(['status' => 'prohibited', 'supervisor_id' => 'prohibited', 'notes' => 'nullable|string|max:3000']));
+
+        return back();
+    }
+
+    public function destroy(Registration $registration): RedirectResponse
+    {
+        abort_if(in_array($registration->status, ['approved', 'completed']), 403);
+        $registration->delete();
+
+        return back();
+    }
 }

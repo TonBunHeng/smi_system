@@ -18,6 +18,7 @@ class SettingController extends Controller
         $d = $r->validate(['system_name' => 'required|string|max:80', 'language' => 'required|in:km,en', 'logo' => 'nullable|image|max:2048']);
         Setting::put('system_name', $d['system_name']);
         Setting::put('language', $d['language']);
+        $r->session()->forget('language');
         foreach (['notify_registration', 'notify_deadline', 'notify_weekly'] as $k) Setting::put($k, $r->boolean($k) ? '1' : '0');
         if ($r->hasFile('logo')) {
             if ($old = Setting::get('logo')) Storage::disk('public')->delete($old);
@@ -30,7 +31,8 @@ class SettingController extends Controller
     public function reset(): RedirectResponse
     {
         Setting::query()->delete();
-        AppNotification::query()->delete();
+        AppNotification::whereNull('user_id')->delete();
+        \App\Models\Activity::record('reset',new Setting(['key'=>'settings']));
         return back()->with('success', 'Settings reset.');
     }
 }
