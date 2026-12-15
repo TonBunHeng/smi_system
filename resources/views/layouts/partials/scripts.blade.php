@@ -41,6 +41,18 @@
     if (closer) closer.closest('dialog').close();
   });
   document.querySelectorAll('dialog[data-open]').forEach(d => d.showModal());
+  // Sidebar groups open and close on click. Remember the user's choice; the group of the current page always starts open.
+  const navKey = 'iis.nav.groups';
+  let navState = {};
+  try { navState = JSON.parse(localStorage.getItem(navKey)) || {}; } catch (e) { navState = {}; }
+  document.querySelectorAll('.iis-nav-group').forEach(group => {
+    const name = group.dataset.group;
+    if (!group.hasAttribute('data-current') && name in navState) group.open = navState[name];
+    group.addEventListener('toggle', () => {
+      navState[name] = group.open;
+      try { localStorage.setItem(navKey, JSON.stringify(navState)); } catch (e) { /* storage unavailable: state is not remembered */ }
+    });
+  });
   document.querySelector('.iis-nav [aria-current]')?.scrollIntoView({block: 'nearest'});
 })();
 </script>

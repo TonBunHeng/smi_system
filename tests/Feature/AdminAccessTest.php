@@ -152,6 +152,10 @@ class AdminAccessTest extends TestCase
         // Sidebar, header, main (default heading from the title) and footer, in that order.
         $page->assertSeeInOrder(['class="iis-sidebar', 'class="iis-header', 'id="content"', '<h1>'.__('Academic Years').'</h1>', 'class="iis-footer'], false);
         $page->assertSee('<title>'.__('Academic Years').' · ', false);
+        // Sidebar groups collapse; only the group of the current page is rendered open.
+        $page->assertSee('<summary class="iis-nav-label">', false);
+        $this->assertSame(1, substr_count($page->getContent(), ' open data-current'));
+        $this->assertMatchesRegularExpression('/<details class="iis-nav-group" data-group="[^"]+"\s+open data-current\s*>\s*<summary class="iis-nav-label">\s*<span>'.preg_quote(__('Academic Management'), '/').'</', $page->getContent());
         // A script pushed from inside <x-app-layout> is printed after the shared scripts.
         $this->get('/users/create')->assertOk()
             ->assertSeeInOrder(['bootstrap.bundle.min.js', 'Academic details apply to students only.', '</body>'], false);
