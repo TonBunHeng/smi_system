@@ -62,7 +62,7 @@
   </div>
   @if($companies->hasPages())
     <x-slot:footer>
-      <span>{{ __('Showing :from–:to of :total', ['from' => $companies->firstItem(), 'to' => $companies->lastItem(), 'total' => $companies->total()]) }}</span>
+      <span>{{ Khmer::digits(__('Showing :from–:to of :total', ['from' => $companies->firstItem(), 'to' => $companies->lastItem(), 'total' => $companies->total()])) }}</span>
       {{ $companies->links('pagination::bootstrap-5') }}
     </x-slot:footer>
   @endif

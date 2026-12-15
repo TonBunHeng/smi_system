@@ -6,7 +6,7 @@
 @endphp
 <x-app-layout :title="$title">
 <x-slot:header>
-<x-page-header :title="$title" :subtitle="trans_choice(':count account|:count accounts', $users->total(), ['count' => $users->total()])">
+<x-page-header :title="$title" :subtitle="trans_choice(':count account|:count accounts', $users->total(), ['count' => Khmer::digits($users->total())])">
   @if($access['create'])
     <x-slot:actions><a class="iis-btn" href="{{ route('users.create', array_filter(['role' => $role])) }}"><x-icon name="plus" :size="16"/> {{ __('Add user') }}</a></x-slot:actions>
   @endif
@@ -39,8 +39,8 @@
         <tr>
           <td data-label="{{ __('Name') }}"><a href="{{ route('users.show', $u) }}">{{ $u->name }}</a><span class="sub">{{ $u->email }}</span></td>
           <td data-label="{{ __('Role') }}">{{ $u->role_label }}</td>
-          <td data-label="{{ __('Student ID') }}">{{ $u->student_id ?: '—' }}</td>
-          <td data-label="{{ __('Phone') }}">{{ $u->phone ?: '—' }}</td>
+          <td data-label="{{ __('Student ID') }}" @class(['is-empty' => ! $u->student_id])>{{ $u->student_id ?: '—' }}</td>
+          <td data-label="{{ __('Phone') }}" @class(['text-nowrap', 'is-empty' => ! $u->phone])>{{ $u->phone ?: '—' }}</td>
           <td data-label="{{ __('Status') }}"><x-status :value="$u->status"/></td>
           <td data-label="{{ __('Last login') }}">{{ Khmer::lastSeen($u->last_login_at) }}</td>
           <td class="actions">
@@ -61,7 +61,7 @@
   </div>
   @if($users->hasPages())
     <x-slot:footer>
-      <span>{{ __('Showing :from–:to of :total', ['from' => $users->firstItem(), 'to' => $users->lastItem(), 'total' => $users->total()]) }}</span>
+      <span>{{ Khmer::digits(__('Showing :from–:to of :total', ['from' => $users->firstItem(), 'to' => $users->lastItem(), 'total' => $users->total()])) }}</span>
       {{ $users->links('pagination::bootstrap-5') }}
     </x-slot:footer>
   @endif

@@ -65,7 +65,7 @@
     </div>
     @if($placements->hasPages())
       <x-slot:footer>
-        <span>{{ __('Showing :from–:to of :total', ['from' => $placements->firstItem(), 'to' => $placements->lastItem(), 'total' => $placements->total()]) }}</span>
+        <span>{{ Khmer::digits(__('Showing :from–:to of :total', ['from' => $placements->firstItem(), 'to' => $placements->lastItem(), 'total' => $placements->total()])) }}</span>
         {{ $placements->links('pagination::bootstrap-5') }}
       </x-slot:footer>
     @endif

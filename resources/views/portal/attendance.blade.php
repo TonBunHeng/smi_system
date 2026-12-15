@@ -121,7 +121,7 @@
   </div>
   @if($history->hasPages())
     <x-slot:footer>
-      <span>{{ __('Showing :from–:to of :total', ['from' => $history->firstItem(), 'to' => $history->lastItem(), 'total' => $history->total()]) }}</span>
+      <span>{{ Khmer::digits(__('Showing :from–:to of :total', ['from' => $history->firstItem(), 'to' => $history->lastItem(), 'total' => $history->total()])) }}</span>
       {{ $history->links('pagination::bootstrap-5') }}
     </x-slot:footer>
   @endif
