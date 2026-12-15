@@ -22,10 +22,10 @@ Route::middleware(['auth:sanctum', 'active.role:intern'])->group(function () {
     Route::post('reports', [InternApiController::class, 'storeReport'])->middleware('permission:reports,create');
     Route::put('reports/{report}', [InternApiController::class, 'updateReport'])->middleware('permission:reports,edit');
     Route::get('evaluation', [InternApiController::class, 'evaluation']);
-    Route::get('contacts', [ChatController::class, 'index']);
-    Route::get('messages/{contact}', [ChatController::class, 'feed']);
-    Route::post('messages', [ChatController::class, 'send'])->middleware('throttle:60,1');
-    Route::get('attendance', [AttendanceController::class, 'index']);
-    Route::post('attendance/{placement}/punch', [AttendanceController::class, 'punch']);
+    Route::get('contacts', [ChatController::class, 'index'])->middleware('permission:communication,view');
+    Route::get('messages/{contact}', [ChatController::class, 'feed'])->middleware('permission:communication,view');
+    Route::post('messages', [ChatController::class, 'send'])->middleware(['throttle:60,1', 'permission:communication,create']);
+    Route::get('attendance', [AttendanceController::class, 'index'])->middleware('permission:attendance,view');
+    Route::post('attendance/{placement}/punch', [AttendanceController::class, 'punch'])->middleware('permission:attendance,create');
     Route::get('notifications', [InternApiController::class, 'notifications']);
 });

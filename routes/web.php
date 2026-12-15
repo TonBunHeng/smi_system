@@ -56,15 +56,16 @@ Route::middleware(['auth', 'active.role:admin'])->group(function () {
         Route::post('reports/{report}/reject', [ReportController::class, 'reject'])->name('reports.reject');
     });
 
-    Route::middleware('permission:settings')->group(function () {
-        Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
-        Route::post('settings', [SettingController::class, 'update'])->name('settings.update');
-        Route::post('settings/reset', [SettingController::class, 'reset'])->name('settings.reset');
-    });
-
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.readAll');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+});
+
+// System administration is reserved for the Super Admin.
+Route::middleware(['auth', 'active.role:super_admin'])->group(function () {
+    Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
+    Route::post('settings', [SettingController::class, 'update'])->name('settings.update');
+    Route::post('settings/reset', [SettingController::class, 'reset'])->name('settings.reset');
     Route::get('permissions', [PermissionController::class, 'index'])->name('permissions.index');
     Route::post('permissions', [PermissionController::class, 'update'])->name('permissions.update');
 });

@@ -46,7 +46,7 @@ class AssignmentController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $admin = $user->role === 'admin';
+        $admin = $user->isAdministrator();
         $rows = Registration::visibleTo($user)->with(['program.company', 'intern', 'supervisor', 'cohort', 'certificate', 'evaluation'])
             ->withExists(['reports as final_approved' => fn ($q) => $q->where('type', 'final')->where('status', 'approved')])
             ->latest('id')->paginate(20);

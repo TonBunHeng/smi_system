@@ -4,7 +4,7 @@
 @if($selected)
 <form method="get" class="mod-toolbar">
   <select name="contact" aria-label="{{ __('Contact') }}" onchange="this.form.submit()">
-    @foreach($contacts as $person)<option value="{{ $person->id }}" @selected($selected->is($person))>{{ $person->name }} · {{ __(ucfirst($person->role)) }}</option>@endforeach
+    @foreach($contacts as $person)<option value="{{ $person->id }}" @selected($selected->is($person))>{{ $person->name }} · {{ $person->role_label }}</option>@endforeach
   </select>
 </form>
 <section class="box">

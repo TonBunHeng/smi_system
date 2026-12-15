@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -18,6 +20,53 @@ class User extends Authenticatable implements MustVerifyEmail
     protected function casts(): array
     {
         return ['email_verified_at' => 'datetime', 'last_login_at' => 'datetime', 'birth_date' => 'date', 'password' => 'hashed'];
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === Role::SuperAdmin->value;
+    }
+
+    /** Super Admins and Admins. */
+    public function isAdministrator(): bool
+    {
+        return in_array($this->role, Role::administrators(), true);
+    }
+
+    public function isSupervisor(): bool
+    {
+        return $this->role === Role::Supervisor->value;
+    }
+
+    public function isStudent(): bool
+    {
+        return $this->role === Role::Student->value;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === 'active';
+    }
+
+    public function getRoleLabelAttribute(): string
+    {
+        return Role::labelFor($this->role);
+    }
+
+    public function hasPermission(string $module, string $action = 'view'): bool
+    {
+        return $this->isSuperAdmin() || RolePermission::allows($this->role, $module, $action);
+    }
+
+    /** Whether this user may manage the given account: only Super Admins manage administrators. */
+    public function canManageAccount(User $account): bool
+    {
+        return $this->isSuperAdmin() || ! $account->isAdministrator();
+    }
+
+    public function scopeAdministrators(Builder $query): Builder
+    {
+        return $query->whereIn('role', Role::administrators());
     }
 
     public static function defaultAvatar(): string

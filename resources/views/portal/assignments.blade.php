@@ -3,7 +3,7 @@
 @section('content')
 @if(!$admin)
 <div class="portal-welcome">
-  <div><h2>{{ auth()->user()->name }}</h2><p>{{ __(ucfirst(auth()->user()->role)) }} · {{ $rows->total() }} {{ $rows->total()===1?__('Assignment'):__('Assignments') }}</p></div>
+  <div><h2>{{ auth()->user()->name }}</h2><p>{{ auth()->user()->role_label }} · {{ $rows->total() }} {{ $rows->total()===1?__('Assignment'):__('Assignments') }}</p></div>
   <a class="btn-line" href="{{ route('calendar.index') }}"><x-icon name="calendar-check"/> {{ __('Calendar') }}</a>
 </div>
 @endif

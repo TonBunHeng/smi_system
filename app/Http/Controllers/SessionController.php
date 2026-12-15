@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Role;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,7 +18,7 @@ class SessionController extends Controller
         ]);
 
         $portal = $request->routeIs('portal.signin');
-        $roles = $portal ? ['supervisor', 'intern'] : ['admin'];
+        $roles = $portal ? Role::operational() : Role::administrators();
         if (! Auth::attempt($credentials + ['role' => $roles, 'status' => 'active'])) {
             throw ValidationException::withMessages([
                 'email' => __('Sign-in failed. Check your email, password and account approval.'),
@@ -36,7 +37,7 @@ class SessionController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
-        $loginRoute = $request->user()->role === 'admin' ? 'login' : 'portal.login';
+        $loginRoute = $request->user()->isAdministrator() ? 'login' : 'portal.login';
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

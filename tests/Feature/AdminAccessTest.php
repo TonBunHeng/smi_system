@@ -7,6 +7,7 @@ use App\Models\Report;
 use App\Models\User;
 use Database\Seeders\StarterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 class AdminAccessTest extends TestCase
@@ -44,6 +45,70 @@ class AdminAccessTest extends TestCase
         $this->post('/login', ['email' => $admin->email, 'password' => 'password'])->assertSessionHasErrors('email');
         $this->actingAs($admin)->get('/permissions')->assertForbidden();
         $this->actingAs(User::where('role', 'intern')->firstOrFail())->post('/permissions')->assertForbidden();
+        $this->actingAs(User::where('role', 'admin')->where('status', 'active')->first() ?? $admin)->get('/users')->assertForbidden();
+        Auth::logout();
+        $this->post('/login', ['email' => 'admin@example.com', 'password' => 'password'])->assertRedirect('/');
+        $this->assertTrue(auth()->user()->isSuperAdmin());
+    }
+
+    public function test_only_the_super_admin_manages_administrators_settings_and_permissions(): void
+    {
+        $super = User::where('role', 'super_admin')->firstOrFail();
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $officer = ['name' => 'Second Officer', 'email' => 'second@example.com', 'role' => 'admin', 'password' => 'password123'];
+
+        $this->actingAs($admin);
+        foreach (['/permissions', '/settings'] as $path) {
+            $this->get($path)->assertForbidden();
+        }
+        $this->post('/settings/reset')->assertForbidden();
+        $this->post('/permissions', ['role' => 'admin'])->assertForbidden();
+        $this->get('/users')->assertOk()->assertDontSee($super->email);
+        $this->get("/users/$super->id")->assertForbidden();
+        $this->put("/users/$super->id", ['name' => 'X', 'email' => $super->email, 'role' => 'super_admin'])->assertForbidden();
+        $this->post("/users/$super->id/suspend")->assertForbidden();
+        $this->delete("/users/$super->id")->assertForbidden();
+        $this->post('/users', $officer)->assertSessionHasErrors('role');
+        $this->assertDatabaseMissing('users', ['email' => $officer['email']]);
+
+        $this->actingAs($super);
+        foreach (['/permissions', '/permissions?role=intern', '/settings', '/users?role=admin'] as $path) {
+            $this->get($path)->assertOk();
+        }
+        $this->post('/users', $officer)->assertRedirect('/users');
+        $this->assertDatabaseHas('users', ['email' => $officer['email'], 'role' => 'admin', 'status' => 'active']);
+        $this->put("/users/$super->id", ['name' => $super->name, 'email' => $super->email, 'role' => 'admin', 'is_active' => 1])
+            ->assertSessionHasErrors('role');
+        $this->assertTrue($super->fresh()->isSuperAdmin());
+    }
+
+    public function test_the_super_admin_can_restrict_student_and_supervisor_modules(): void
+    {
+        $intern = User::where('role', 'intern')->firstOrFail();
+        $supervisor = User::where('role', 'supervisor')->firstOrFail();
+        $this->actingAs($intern)->get('/attendance')->assertOk();
+        $this->actingAs($supervisor)->get('/evaluations')->assertOk();
+
+        $this->actingAs(User::where('role', 'super_admin')->firstOrFail());
+        $this->post('/permissions', ['role' => 'intern', 'perm' => ['programs' => ['view' => 1], 'reports' => ['view' => 1]]])->assertRedirect();
+        $this->post('/permissions', ['role' => 'supervisor', 'perm' => ['reports' => ['view' => 1]]])->assertRedirect();
+
+        $this->actingAs($intern);
+        foreach (['/attendance', '/documents', '/certificates', '/messages', '/calendar', '/evaluations'] as $path) {
+            $this->get($path)->assertForbidden();
+        }
+        $this->get('/opportunities')->assertOk();
+        $this->withToken($intern->createToken('mobile')->plainTextToken)->getJson('/api/attendance')->assertForbidden();
+        $this->actingAs($supervisor)->get('/evaluations')->assertForbidden();
+        $this->get('/submissions')->assertOk();
+    }
+
+    public function test_pending_accounts_cannot_be_activated_by_suspend(): void
+    {
+        $pending = User::create(['name' => 'Waiting', 'email' => 'waiting@example.com', 'password' => 'password', 'role' => 'intern', 'status' => 'pending']);
+        $this->actingAs(User::where('role', 'admin')->firstOrFail());
+        $this->post("/users/$pending->id/suspend")->assertSessionHasErrors('user');
+        $this->assertSame('pending', $pending->fresh()->status);
     }
 
     public function test_an_admin_can_open_the_panel_and_manage_companies(): void
@@ -52,7 +117,7 @@ class AdminAccessTest extends TestCase
         $this->actingAs($admin);
         foreach (['/', '/companies', '/companies/1', '/users', '/users/2', '/programs', '/programs/1',
             '/registrations', '/registrations/1', '/registrations?tab=approved', '/applications',
-            '/applications?tab=approved', '/reports', '/reports/export', '/notifications', '/permissions', '/settings'] as $path) {
+            '/applications?tab=approved', '/reports', '/reports/export', '/notifications', '/academics', '/activities', '/imports', '/analytics'] as $path) {
             $this->get($path)->assertOk();
         }
 
@@ -72,9 +137,10 @@ class AdminAccessTest extends TestCase
 
     public function test_saved_permissions_restrict_reads_and_writes(): void
     {
-        $this->actingAs(User::where('role', 'admin')->firstOrFail());
+        $this->actingAs(User::where('role', 'super_admin')->firstOrFail());
         $this->post('/permissions', ['role' => 'admin', 'perm' => ['companies' => ['view' => 1]]])
             ->assertRedirect();
+        $this->actingAs(User::where('role', 'admin')->firstOrFail());
         $this->get('/companies')->assertOk()
             ->assertDontSee('id="openAddCompany"', false)
             ->assertDontSee('class="icon-btn js-edit-company"', false)
@@ -84,8 +150,13 @@ class AdminAccessTest extends TestCase
         $this->delete('/companies/1')->assertForbidden();
         $this->get('/reports/export')->assertForbidden();
         $this->post('/applications/1/approve')->assertForbidden();
-        $this->post('/settings/reset')->assertForbidden();
-        $this->get('/permissions')->assertOk();
+        $this->get('/academics')->assertForbidden();
+        $this->get('/activities')->assertForbidden();
+        $this->get('/imports')->assertForbidden();
+        // The Super Admin is never restricted by the matrix.
+        $this->actingAs(User::where('role', 'super_admin')->firstOrFail());
+        $this->post('/companies/1/suspend')->assertRedirect();
+        $this->get('/activities')->assertOk();
     }
 
     public function test_report_periods_follow_cambodian_months(): void

@@ -1,13 +1,14 @@
 @extends('layouts.app') @section('title',__('Users')) @section('mainclass','pg-users') @section('content')
 @use('App\Support\Khmer')
 <nav class="tabs">
-@foreach([''=>'All','admin'=>'Administrators','supervisor'=>'Supervisors','intern'=>'Students'] as $value=>$label)
-  <a href="{{ route('users.index',['role'=>$value]) }}" @class(['on'=>(string)request('role')===$value])>{{ __($label) }}</a>
+<a href="{{ route('users.index') }}" @class(['on'=>(string)request('role')===''])>{{ __('All') }}</a>
+@foreach($roles as $value)
+  <a href="{{ route('users.index',['role'=>$value]) }}" @class(['on'=>(string)request('role')===$value])>{{ \App\Enums\Role::labelFor($value) }}</a>
 @endforeach
 </nav>
 <form class="u-toolbar" method="get">
   <div class="sbox"><x-icon name="search" :size="18"/><input type="search" class="search" name="q" aria-label="{{ __('Search') }}" value="{{ request('q') }}" placeholder="{{ __('Search users') }}…"></div>
-  <select aria-label="{{ __('Role') }}" name="role" onchange="this.form.submit()"><option value="">{{ __('All roles') }}</option>@foreach(['admin'=>'Admin','supervisor'=>'Supervisor','intern'=>'Intern'] as $k=>$v)<option value="{{ $k }}" @selected(request('role')===$k)>{{ $v }}</option>@endforeach</select>
+  <select aria-label="{{ __('Role') }}" name="role" onchange="this.form.submit()"><option value="">{{ __('All roles') }}</option>@foreach($roles as $k)<option value="{{ $k }}" @selected(request('role')===$k)>{{ \App\Enums\Role::labelFor($k) }}</option>@endforeach</select>
   @if($access['create'])
     <button type="button" class="addu" id="openAddUser"><x-icon name="plus" :size="18"/> {{ __('Add user') }}</button>
   @endif
@@ -20,7 +21,7 @@
     <tr>
       <td><div class="nm">@if($u->avatar)<img src="{{ $u->avatar_url }}" alt="">@else<span class="initials">{{ mb_strtoupper(mb_substr($u->name,0,1)) }}</span>@endif<a href="{{ route('users.show',$u) }}">{{ $u->name }}</a></div></td>
       <td>{{ $u->email }}</td>
-      <td class="role" data-label="{{ __('Role') }}">{{ ucfirst($u->role) }}</td>
+      <td class="role" data-label="{{ __('Role') }}">{{ $u->role_label }}</td>
       <td data-label="{{ __('Phone') }}">{{ $u->phone ?: "—" }}</td>
       <td><span class="pill pill-{{ $u->status }}">{{ $u->status==='pending' ? __('Pending') : Khmer::status($u->status) }}</span></td>
       <td class="seen" data-label="{{ __('Last login') }}">{{ Khmer::lastSeen($u->last_login_at) }}</td>

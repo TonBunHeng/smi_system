@@ -2,8 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Role × module permission matrix. Super Admins bypass it; the Super Admin
+ * configures it for admins, supervisors and students. Modules without a saved
+ * row fall back to the defaults below, so new modules work on existing data.
+ */
 class RolePermission extends Model
 {
     protected $fillable = ['role', 'module', 'can_view', 'can_create', 'can_edit', 'can_delete'];
@@ -13,36 +19,68 @@ class RolePermission extends Model
         return ['can_view' => 'bool', 'can_create' => 'bool', 'can_edit' => 'bool', 'can_delete' => 'bool'];
     }
 
-    public const ROLES = ['admin' => 'Admin', 'supervisor' => 'Supervisor', 'intern' => 'Intern'];
+    /** Roles whose permissions can be configured. */
+    public const ROLES = ['admin' => 'Admin', 'supervisor' => 'Supervisor', 'intern' => 'Student'];
 
-    public const ACTIONS = ['view' => 'មើល', 'create' => 'បន្ថែម', 'edit' => 'កែសម្រួល', 'delete' => 'លុប'];
+    public const ACTIONS = ['view' => 'View', 'create' => 'Create', 'edit' => 'Edit', 'delete' => 'Delete'];
 
-    public const MODULES = ['users' => 'អ្នកប្រើប្រាស់', 'companies' => 'ក្រុមហ៊ុន/ស្ថាប័ន', 'registrations' => 'ការចុះឈ្មោះ',
-        'programs' => 'កម្មវិធីកម្មសិក្សា', 'reports' => 'របាយការណ៍', 'settings' => 'ការកំណត់'];
+    public const MODULES = [
+        'users' => 'Students & supervisors',
+        'academics' => 'Academic management',
+        'companies' => 'Companies',
+        'programs' => 'Internship programs',
+        'registrations' => 'Applications & placements',
+        'attendance' => 'Attendance',
+        'schedule' => 'Internship schedule',
+        'reports' => 'Weekly & final reports',
+        'evaluations' => 'Evaluations',
+        'documents' => 'Documents',
+        'certificates' => 'Certificates',
+        'communication' => 'Messages & announcements',
+        'analytics' => 'Reports & analytics',
+        'imports' => 'Excel / CSV import',
+        'activity' => 'Activity logs',
+    ];
 
-    /** Defaults used until a role is saved for the first time. [view, create, edit, delete] */
+    /** [view, create, edit, delete] for each role until the Super Admin saves the role. */
+    private const DEFAULTS = [
+        'admin' => [],
+        'supervisor' => [
+            'users' => [1, 0, 0, 0], 'companies' => [1, 1, 1, 0], 'programs' => [1, 1, 1, 1], 'registrations' => [1, 1, 1, 0],
+            'attendance' => [1, 1, 1, 0], 'schedule' => [1, 1, 1, 1], 'reports' => [1, 1, 1, 0], 'evaluations' => [1, 1, 1, 0],
+            'documents' => [1, 1, 0, 1], 'certificates' => [1, 0, 0, 0], 'communication' => [1, 1, 0, 0], 'analytics' => [1, 0, 0, 0],
+        ],
+        'intern' => [
+            'companies' => [1, 0, 0, 0], 'programs' => [1, 0, 0, 0], 'registrations' => [1, 1, 0, 0], 'attendance' => [1, 1, 0, 0],
+            'schedule' => [1, 0, 0, 0], 'reports' => [1, 1, 1, 0], 'evaluations' => [1, 0, 0, 0], 'documents' => [1, 1, 0, 1],
+            'certificates' => [1, 0, 0, 0], 'communication' => [1, 1, 0, 0],
+        ],
+    ];
+
     public static function defaults(string $role): array
     {
-        $d = [
-            'admin' => array_fill_keys(array_keys(self::MODULES), [1, 1, 1, 1]),
-            'supervisor' => ['users' => [1, 0, 0, 0], 'companies' => [1, 1, 1, 0], 'registrations' => [1, 1, 1, 0], 'programs' => [1, 1, 1, 1], 'reports' => [1, 1, 1, 0], 'settings' => [0, 0, 0, 0]],
-            'intern' => ['users' => [0, 0, 0, 0], 'companies' => [1, 0, 0, 0], 'registrations' => [1, 1, 0, 0], 'programs' => [1, 0, 0, 0], 'reports' => [1, 1, 1, 0], 'settings' => [0, 0, 0, 0]],
-        ][$role] ?? [];
+        $grants = self::DEFAULTS[$role] ?? null;
 
-        return collect(self::MODULES)->map(fn ($l, $m) => array_combine(array_keys(self::ACTIONS), array_map('boolval', $d[$m] ?? [0, 0, 0, 0])))->all();
+        return collect(self::MODULES)->map(function ($label, $module) use ($grants) {
+            // Admins start with full access to every module.
+            $flags = $grants === [] ? [1, 1, 1, 1] : ($grants[$module] ?? [0, 0, 0, 0]);
+
+            return array_combine(array_keys(self::ACTIONS), array_map('boolval', $flags));
+        })->all();
     }
 
-    /** [module => [view,create,edit,delete => bool]] for a role. */
+    /** [module => [view, create, edit, delete => bool]] for a role. */
     public static function matrix(string $role): array
     {
-        $rows = static::where('role', $role)->get()->keyBy('module');
-        if ($rows->isEmpty()) {
-            return self::defaults($role);
+        if ($role === Role::SuperAdmin->value) {
+            return collect(self::MODULES)->map(fn () => array_fill_keys(array_keys(self::ACTIONS), true))->all();
         }
+        $rows = static::where('role', $role)->get()->keyBy('module');
 
-        return collect(self::MODULES)->map(fn ($l, $m) => [
-            'view' => (bool) ($rows[$m]->can_view ?? false), 'create' => (bool) ($rows[$m]->can_create ?? false),
-            'edit' => (bool) ($rows[$m]->can_edit ?? false), 'delete' => (bool) ($rows[$m]->can_delete ?? false)])->all();
+        return collect(self::defaults($role))->map(fn ($default, $module) => isset($rows[$module]) ? [
+            'view' => $rows[$module]->can_view, 'create' => $rows[$module]->can_create,
+            'edit' => $rows[$module]->can_edit, 'delete' => $rows[$module]->can_delete,
+        ] : $default)->all();
     }
 
     public static function allows(string $role, string $module, string $action): bool

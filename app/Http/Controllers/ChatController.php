@@ -12,9 +12,9 @@ class ChatController extends Controller
     private function contacts(User $user)
     {
         $query = User::where('status', 'active')->whereKeyNot($user->id);
-        if ($user->role !== 'admin') {
+        if (! $user->isAdministrator()) {
             $peers = Registration::visibleTo($user)->select($user->role === 'intern' ? 'supervisor_id' : 'intern_id');
-            $query->where(fn ($q) => $q->where('role', 'admin')->orWhereIn('id', $peers));
+            $query->where(fn ($q) => $q->administrators()->orWhereIn('id', $peers));
         }
 
         return $query->orderBy('name');
@@ -48,7 +48,7 @@ class ChatController extends Controller
     {
         $data = $request->validate(['body' => 'required|string|max:2000', 'to_user_id' => 'nullable|integer']);
         $user = $request->user();
-        $recipient = $this->contacts($user)->when(isset($data['to_user_id']), fn ($q) => $q->whereKey($data['to_user_id']), fn ($q) => $q->where('role', 'admin'))->first();
+        $recipient = $this->contacts($user)->when(isset($data['to_user_id']), fn ($q) => $q->whereKey($data['to_user_id']), fn ($q) => $q->administrators())->first();
         abort_unless($recipient, 403);
         $message = Message::create(['from_user_id' => $user->id, 'body' => $data['body'], 'to_user_id' => $recipient->id]);
 

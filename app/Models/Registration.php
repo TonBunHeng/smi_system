@@ -74,7 +74,7 @@ class Registration extends Model
         $query->whereIn('registrations.status', ['approved', 'completed']);
 
         return match ($user->role) {
-            'admin' => $query,
+            'admin', 'super_admin' => $query,
             'intern' => $query->where('registrations.intern_id', $user->id),
             'supervisor' => $query->where('registrations.supervisor_id', $user->id),
             default => $query->whereRaw('1 = 0'),

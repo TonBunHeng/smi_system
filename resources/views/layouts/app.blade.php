@@ -2,7 +2,7 @@
     $name = \App\Models\Setting::get('system_name');
     $admin = auth()->user();
     $permissions ??= \App\Models\RolePermission::matrix($admin->role);
-    $managing = $admin->role==='admin';
+    $managing = $admin->isAdministrator();
     $student = $admin->role==='intern';
     $alertsRoute = $managing ? 'notifications.index' : 'inbox.index';
     $unreadCount = \App\Models\AppNotification::where('user_id',$managing?null:$admin->id)->whereNull('read_at')->count();
@@ -36,9 +36,7 @@
     if ($managing) $nav += [
         'imports'=>['download','Excel import'],
         'activities'=>['clock','Activity log'],
-        'permissions'=>['shield','Permissions'],
-        'settings'=>['settings','Settings'],
-    ];
+    ] + ($admin->isSuperAdmin() ? ['permissions'=>['shield','Permissions'], 'settings'=>['settings','Settings']] : []);
 @endphp
 <!doctype html>
 <html lang="{{ app()->getLocale() }}" data-bs-theme="{{ session('theme','light') }}">
@@ -86,7 +84,7 @@
     </a>
     <div class="account">
       @if($admin->avatar)<img src="{{ $admin->avatar_url }}" alt="">@else<span>{{ mb_strtoupper(mb_substr($admin->name, 0, 1)) }}</span>@endif
-      <div><strong>{{ $admin->name }}</strong><small>{{ __(ucfirst($admin->role)) }}</small></div>
+      <div><strong>{{ $admin->name }}</strong><small>{{ $admin->role_label }}</small></div>
     </div>
   </header>
   <div class="workspace">

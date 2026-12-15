@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Role;
 use App\Models\AppNotification;
 use App\Models\Registration;
 use App\Models\User;
@@ -10,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class UserController extends Controller
@@ -18,9 +20,11 @@ class UserController extends Controller
     {
         $q = $request->string('q');
         $role = $request->string('role');
+        $visible = Role::assignableBy($request->user()->role);
 
-        return view('users.index', ['users' => User::query()
-            ->when($q->isNotEmpty(), fn ($x) => $x->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")))
+        return view('users.index', ['roles' => $visible, 'users' => User::query()
+            ->whereIn('role', $visible)
+            ->when($q->isNotEmpty(), fn ($x) => $x->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")->orWhere('student_id', 'like', "%{$q}%")))
             ->when($role->isNotEmpty(), fn ($x) => $x->where('role', $role))
             ->latest()->paginate(15)->withQueryString()]);
     }
@@ -34,16 +38,17 @@ class UserController extends Controller
             $data['avatar'] = $r->file('avatar')->store('avatars', 'public');
         }
         $user = User::create($data);
-        AppNotification::notify('registration', $user->name.' ត្រូវបានបន្ថែមជា '.ucfirst($user->role));
+        AppNotification::notify('registration', __('Account created').' · '.$user->name.' · '.$user->role_label);
         if ($r->boolean('send_invite')) {
             Password::sendResetLink(['email' => $user->email]);
         }
 
-        return redirect()->route('users.index')->with('success', 'User created.');
+        return redirect()->route('users.index')->with('success', __('User created.'));
     }
 
-    public function show(User $user): View
+    public function show(Request $request, User $user): View
     {
+        abort_unless($request->user()->canManageAccount($user), 403);
         $managed = Registration::where('supervisor_id', $user->id)->distinct()->count('intern_id');
         $activity = Registration::where('supervisor_id', $user->id)->orWhere('intern_id', $user->id)->count();
         $workDays = (int) $user->created_at->diffInWeekdays(now(), true);
@@ -55,23 +60,30 @@ class UserController extends Controller
 
     public function suspend(User $user): RedirectResponse
     {
-        abort_if($user->is(auth()->user()), 403);
-        $user->update(['status' => $user->status === 'inactive' ? 'active' : 'inactive']);
+        abort_if($user->is(auth()->user()) || ! auth()->user()->canManageAccount($user), 403);
+        if (! in_array($user->status, ['active', 'inactive'], true)) {
+            return back()->withErrors(['user' => __('Review the account request first.')]);
+        }
+        $user->update(['status' => $user->isActive() ? 'inactive' : 'active']);
 
-        return back()->with('success', 'User status updated.');
+        return back()->with('success', __('User status updated.'));
     }
 
     public function update(Request $r, User $user): RedirectResponse
     {
+        abort_unless($r->user()->canManageAccount($user), 403);
         $data = $this->validated($r, $user);
         if ($r->filled('password')) {
             $data['password'] = $r->password;
         } else {
             unset($data['password']);
         }
-        $data['status'] = $r->boolean('is_active') ? 'active' : 'inactive';
-        if ($user->is($r->user()) && ($data['role'] !== 'admin' || $data['status'] !== 'active')) {
-            return back()->withErrors(['role' => 'អ្នកមិនអាចបិទគណនី ឬប្តូរតួនាទីរបស់អ្នកបានទេ។']);
+        // Pending and rejected requests keep their status until they are reviewed.
+        if (in_array($user->status, ['active', 'inactive'], true)) {
+            $data['status'] = $r->boolean('is_active') ? 'active' : 'inactive';
+        }
+        if ($user->is($r->user()) && ($data['role'] !== $user->role || ($data['status'] ?? 'active') !== 'active')) {
+            return back()->withErrors(['role' => __('You cannot deactivate your own account or change your own role.')]);
         }
         if ($r->hasFile('avatar')) {
             if ($user->avatar) {
@@ -81,12 +93,12 @@ class UserController extends Controller
         }
         $user->update($data);
 
-        return redirect()->route('users.index')->with('success', 'User updated.');
+        return redirect()->route('users.index')->with('success', __('User updated.'));
     }
 
     public function destroy(User $user): RedirectResponse
     {
-        abort_if($user->is(auth()->user()), 403);
+        abort_if($user->is(auth()->user()) || ! auth()->user()->canManageAccount($user), 403);
         if (Registration::whereIn('status', ['approved', 'completed'])->where(fn ($q) => $q->where('intern_id', $user->id)->orWhere('supervisor_id', $user->id))->exists()) {
             return back()->withErrors(['user' => __('This assignment is in use.')]);
         }
@@ -99,7 +111,7 @@ class UserController extends Controller
         $user->tokens()->delete();
         $user->delete();
 
-        return redirect()->route('users.index')->with('success', 'User deleted.');
+        return redirect()->route('users.index')->with('success', __('User deleted.'));
     }
 
     private function validated(Request $r, ?User $user = null): array
@@ -109,7 +121,7 @@ class UserController extends Controller
             'name' => 'required|string|max:180',
             'email' => 'required|email|unique:users,email'.($user ? ','.$user->id : ''),
             'phone' => 'nullable|string|max:40',
-            'role' => 'required|in:admin,intern,supervisor',
+            'role' => ['required', Rule::in(Role::assignableBy($r->user()->role))],
             'password' => 'nullable|string|min:8',
         ]);
     }

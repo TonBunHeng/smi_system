@@ -23,7 +23,7 @@ class RegistrationController extends Controller
 
     public function approve(User $user): RedirectResponse
     {
-        abort_if($user->role === 'admin', 403);
+        abort_if($user->isAdministrator(), 403);
         $user->update(['status' => 'active']);
         AppNotification::notifyUser($user->id, 'registration', __('Account approved.'));
         AppNotification::notify('registration', $user->name.' ត្រូវបានអនុម័តការចុះឈ្មោះ');
@@ -33,7 +33,7 @@ class RegistrationController extends Controller
 
     public function reject(User $user): RedirectResponse
     {
-        abort_if($user->role === 'admin', 403);
+        abort_if($user->isAdministrator(), 403);
         $user->update(['status' => 'rejected']);
 
         return back()->with('success', 'Rejected.');

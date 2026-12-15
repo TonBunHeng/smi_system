@@ -26,9 +26,9 @@
         <label class="si-label" for="u_role">{{ __('Role') }}</label>
         <select class="si-input si-select si-select-sm" id="u_role" name="role" required>
           <option value="">{{ __('Select role') }}</option>
-          <option value="admin" @selected(old('role')==='admin')>Admin</option>
-          <option value="supervisor" @selected(old('role')==='supervisor')>Supervisor</option>
-          <option value="intern" @selected(old('role')==='intern')>Intern</option>
+          @foreach(\App\Enums\Role::assignableBy(auth()->user()->role) as $value)
+          <option value="{{ $value }}" @selected(old('role')===$value)>{{ \App\Enums\Role::labelFor($value) }}</option>
+          @endforeach
         </select>
 
         <label class="si-label" for="u_password">{{ __('New password') }}</label>

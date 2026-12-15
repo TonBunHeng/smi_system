@@ -18,6 +18,7 @@ use App\Models\Report;
 use App\Models\RolePermission;
 use App\Models\Setting;
 use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,6 +27,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Schema::defaultStringLength(191);
+        // The Super Admin passes every Gate and Policy check.
+        Gate::before(fn (User $user) => $user->isSuperAdmin() ? true : null);
         foreach ([Attendance::class, Certificate::class, Cohort::class, Company::class, Document::class,
             Evaluation::class, Meeting::class, Program::class, Registration::class, Report::class,
             RolePermission::class, Setting::class, User::class] as $model) {

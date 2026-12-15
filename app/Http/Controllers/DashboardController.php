@@ -15,7 +15,7 @@ class DashboardController extends Controller
 {
     public function index(): View|RedirectResponse
     {
-        if (auth()->user()->role !== 'admin') {
+        if (! auth()->user()->isAdministrator()) {
             return redirect()->route('portal.index');
         }
         $chart = collect(range(6, 0))->map(function ($i) {

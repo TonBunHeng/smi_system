@@ -51,7 +51,7 @@ class ResourceController extends Controller
     public function destroy(Request $request, Document $document)
     {
         $document->registration->authorizeAccess($request->user(), true);
-        abort_unless($request->user()->role === 'admin' || $document->uploaded_by === $request->user()->id, 403);
+        abort_unless($request->user()->isAdministrator() || $document->uploaded_by === $request->user()->id, 403);
         $document->delete();
         Storage::disk('local')->delete($document->path);
 

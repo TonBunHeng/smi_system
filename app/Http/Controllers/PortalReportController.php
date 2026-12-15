@@ -46,7 +46,7 @@ class PortalReportController extends Controller
                 $p = $report->registration()->lockForUpdate()->firstOrFail();
                 $p->authorizeAccess($request->user(), true);
             } else {
-                abort_unless($request->user()->role === 'admin', 403);
+                abort_unless($request->user()->isAdministrator(), 403);
             }
             $item = Report::lockForUpdate()->findOrFail($report->id);
             if ($item->status !== 'pending') {

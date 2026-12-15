@@ -6,7 +6,7 @@
     <img class="avatar user" src="{{ $user->avatar_url }}" alt="">
     <div>
       <h3>{{ $user->name }}</h3>
-      <div class="sub"><span>{{ ucfirst($user->role) }}</span><span class="pill pill-{{ $user->status }}">{{ $user->status==='pending' ? __('Pending') : Khmer::status($user->status) }}</span></div>
+      <div class="sub"><span>{{ $user->role_label }}</span><span class="pill pill-{{ $user->status }}">{{ $user->status==='pending' ? __('Pending') : Khmer::status($user->status) }}</span></div>
     </div>
     @if($access['edit'])
     <div class="show-actions">
@@ -31,7 +31,7 @@
 <div class="grey-card list-card">
   <h4>{{ __('Recent activity') }}</h4>
   @if($recent)
-  <div class="act-row"><x-icon name="plus-circle" :size="24"/><span>{{ __('Created account') }} {{ ucfirst($recent->role) }} {{ __('New') }}</span><span class="when">{{ $recent->created_at->isToday() ? __('Today') : Khmer::since($recent->created_at) }}</span></div>
+  <div class="act-row"><x-icon name="plus-circle" :size="24"/><span>{{ __('Created account') }} {{ $recent->role_label }} {{ __('New') }}</span><span class="when">{{ $recent->created_at->isToday() ? __('Today') : Khmer::since($recent->created_at) }}</span></div>
   @endif
   @if($approved)
   <div class="act-row"><x-icon name="user-check" :size="24"/><span>{{ __('Approved requests') }} <span class="red">{{ Khmer::digits($approved) }}</span> {{ __('people') }}</span><span class="when">{{ Khmer::since(now()->subDays(2)) }}</span></div>

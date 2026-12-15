@@ -32,7 +32,8 @@ Avatars and logos use the public disk. If `public/storage` already exists, check
 
 | Role | Sign in | Seeded email |
 |---|---|---|
-| Administrator | [Admin login](http://127.0.0.1:8000/login) | admin@example.com |
+| Super Admin | [Admin login](http://127.0.0.1:8000/login) | admin@example.com |
+| Admin | [Admin login](http://127.0.0.1:8000/login) | officer@example.com |
 | Supervisor | [Portal login](http://127.0.0.1:8000/portal/login) | supervisor@example.com |
 | Student | [Portal login](http://127.0.0.1:8000/portal/login) | intern@example.com |
 

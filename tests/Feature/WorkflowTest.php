@@ -192,7 +192,7 @@ class WorkflowTest extends TestCase
         $this->post('/imports', ['type' => 'students', 'sheet' => UploadedFile::fake()->createWithContent('students.csv', $csv)])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('users', ['student_id' => 'A001', 'status' => 'pending']);
         $this->post('/imports', ['type' => 'students', 'sheet' => UploadedFile::fake()->createWithContent('students.csv', $csv)])->assertSessionHasErrors();
-        $this->assertDatabaseCount('users', 4);
+        $this->assertDatabaseCount('users', 5);
         $file = tempnam(sys_get_temp_dir(), 'import');
         try {
             $writer = new Writer;

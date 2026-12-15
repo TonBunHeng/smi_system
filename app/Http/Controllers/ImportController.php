@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Company;
-use App\Models\RolePermission;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +33,7 @@ class ImportController extends Controller
     {
         $data = $request->validate(['type' => 'required|in:students,companies', 'sheet' => 'required|file|extensions:xlsx,csv|max:5120']);
         $students = $data['type'] === 'students';
-        abort_unless(RolePermission::allows('admin', $students ? 'users' : 'companies', 'create'), 403);
+        abort_unless($request->user()->hasPermission($students ? 'users' : 'companies', 'create'), 403);
         $fields = self::FIELDS[$data['type']];
         $file = $data['sheet'];
         $xlsx = strtolower($file->getClientOriginalExtension()) === 'xlsx';
