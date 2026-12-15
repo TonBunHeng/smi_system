@@ -10,7 +10,10 @@
   $showStudentId = ! $role || $role === 'intern';
   $showMajor = $role === 'intern';
   $showLoad = $role === 'supervisor';
-  $columns = 4 + $showRole + $showStudentId + $showMajor + 2 * $showLoad;
+  // Phone is left out when nobody on this page has one.
+  $showPhone = $users->contains(fn ($u) => filled($u->phone));
+  $count = fn (array $roles, string $column = 'total') => Khmer::digits($summary?->only($roles)->sum($column) ?? 0);
+  $columns = 3 + $showPhone + $showRole + $showStudentId + $showMajor + 2 * $showLoad;
 @endphp
 <x-app-layout :title="$title">
 <x-slot:header>
@@ -20,6 +23,16 @@
   @endif
 </x-page-header>
 </x-slot:header>
+@if($summary)
+  <div class="iis-stats">
+    <x-stat :label="__('Students')" :value="$count(['intern'])" :href="route('users.index', ['role' => 'intern'])"/>
+    <x-stat :label="__('Supervisors')" :value="$count(['supervisor'])" :href="route('users.index', ['role' => 'supervisor'])" tone="navy"/>
+    @if(in_array('admin', $roles, true))
+      <x-stat :label="__('Administrators')" :value="$count(['admin', 'super_admin'])" :href="route('users.index', ['role' => 'admin'])" tone="info"/>
+    @endif
+    <x-stat :label="__('Awaiting approval')" :value="$count($roles, 'pending')" :href="route('registrations.index')" tone="warning"/>
+  </div>
+@endif
 <x-card flush>
   <x-slot:filters>
     <x-search-filter :placeholder="$showStudentId ? __('Name, email or student ID') : __('Name or email')" :keep="$role ? ['role'] : []">
@@ -43,7 +56,7 @@
   </x-slot:filters>
   <div class="iis-table-wrap">
     <table class="iis-table stack">
-      <thead><tr><th scope="col">{{ __('Name') }}</th>@if($showRole)<th scope="col">{{ __('Role') }}</th>@endif @if($showStudentId)<th scope="col">{{ __('Student ID') }}</th>@endif @if($showMajor)<th scope="col">{{ __('Major / cohort') }}</th>@endif @if($showLoad)<th scope="col">{{ __('Department') }}</th><th scope="col" class="num">{{ __('Running placements') }}</th>@endif<th scope="col">{{ __('Phone') }}</th><th scope="col">{{ __('Status') }}</th><th scope="col">{{ __('Last login') }}</th><th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th></tr></thead>
+      <thead><tr><th scope="col">{{ __('Name') }}</th>@if($showRole)<th scope="col">{{ __('Role') }}</th>@endif @if($showStudentId)<th scope="col">{{ __('Student ID') }}</th>@endif @if($showMajor)<th scope="col">{{ __('Major / cohort') }}</th>@endif @if($showLoad)<th scope="col">{{ __('Department') }}</th><th scope="col" class="num">{{ __('Running placements') }}</th>@endif @if($showPhone)<th scope="col">{{ __('Phone') }}</th>@endif<th scope="col">{{ __('Status') }}</th><th scope="col">{{ __('Last login') }}</th><th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th></tr></thead>
       <tbody>
       @forelse($users as $u)
         <tr>
@@ -58,7 +71,7 @@
             <td data-label="{{ __('Department') }}" @class(['is-empty' => ! $u->department])>{{ $u->department?->name ?? '—' }}</td>
             <td data-label="{{ __('Running placements') }}" class="num"><a href="{{ route('supervisor-assignments.index', ['supervisor' => $u->id]) }}">{{ Khmer::digits($u->load) }}<span class="visually-hidden"> {{ $u->name }}</span></a></td>
           @endif
-          <td data-label="{{ __('Phone') }}" @class(['text-nowrap', 'is-empty' => ! $u->phone])>{{ $u->phone ?: '—' }}</td>
+          @if($showPhone)<td data-label="{{ __('Phone') }}" @class(['text-nowrap', 'is-empty' => ! $u->phone])>{{ $u->phone ?: '—' }}</td>@endif
           <td data-label="{{ __('Status') }}"><x-status :value="$u->status"/></td>
           <td data-label="{{ __('Last login') }}">{{ Khmer::lastSeen($u->last_login_at) }}</td>
           <td class="actions">

@@ -30,7 +30,13 @@ class UserController extends Controller
         ]);
         $q = $filters['q'] ?? null;
 
+        // The all-accounts page opens with a count per role and the accounts awaiting approval.
+        $summary = ($filters['role'] ?? null) ? null : User::whereIn('role', $visible)
+            ->selectRaw("role, sum(case when status = 'pending' then 1 else 0 end) as pending, count(*) as total")
+            ->groupBy('role')->get()->keyBy('role')->toBase();
+
         return view('users.index', [
+            'summary' => $summary,
             'roles' => $visible,
             'role' => $filters['role'] ?? null,
             'users' => User::query()->with(['majorRecord', 'cohort', 'department'])

@@ -83,6 +83,9 @@ class AdminAccessTest extends TestCase
         // The Administrators page lists Admins and Super Admins together.
         $this->get('/users?role=admin')->assertOk()->assertSee($officer['email'])->assertSee($super->email)
             ->assertDontSee('id="filter-role"', false);
+        // The all-accounts page opens with a count per role and links to each role page.
+        $this->get('/users')->assertOk()->assertSee(__('Awaiting approval'))->assertSee('id="filter-role"', false)
+            ->assertSee(route('users.index', ['role' => 'supervisor']), false);
         $this->get("/users/$created->id/edit")->assertOk()->assertSee($officer['email']);
         $this->actingAs($admin)->get("/users/$created->id/edit")->assertForbidden();
         $this->actingAs($super);
