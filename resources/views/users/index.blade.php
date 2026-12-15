@@ -5,7 +5,8 @@
   $title = $titles[$role] ?? __('User Accounts');
   $addLabels = ['intern' => __('Add student'), 'supervisor' => __('Add supervisor'), 'admin' => __('Add administrator'), 'super_admin' => __('Add administrator')];
   // On a role page (Students, Supervisors, Administrators) the role is fixed, so its filter and column are left out.
-  $showRole = ! $role;
+  $roleFilter = ! $role;
+  $showRole = ! $role || $role === 'admin';
   $showStudentId = ! $role || $role === 'intern';
   $showMajor = $role === 'intern';
   $showLoad = $role === 'supervisor';
@@ -22,7 +23,7 @@
 <x-card flush>
   <x-slot:filters>
     <x-search-filter :placeholder="$showStudentId ? __('Name, email or student ID') : __('Name or email')" :keep="$role ? ['role'] : []">
-      @if($showRole)
+      @if($roleFilter)
       <div class="iis-field">
         <label for="filter-role">{{ __('Role') }}</label>
         <select class="iis-select" id="filter-role" name="role">
@@ -71,7 +72,7 @@
           </td>
         </tr>
       @empty
-        <tr><td colspan="{{ $columns }}"><x-empty :message="__('Change the filters or add a user.')"/></td></tr>
+        <tr><td colspan="{{ $columns }}"><x-empty :message="request()->hasAny(['q', 'status']) ? __('Change the filters or add a user.') : __('No accounts yet. Use the add button to create one.')"/></td></tr>
       @endforelse
       </tbody>
     </table>

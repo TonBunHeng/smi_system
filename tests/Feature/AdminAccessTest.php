@@ -80,6 +80,9 @@ class AdminAccessTest extends TestCase
         $this->get('/users/create?role=admin')->assertOk()->assertSee('value="admin" selected', false);
         $this->post('/users', $officer)->assertRedirect('/users?role=admin');
         $created = User::where('email', $officer['email'])->firstOrFail();
+        // The Administrators page lists Admins and Super Admins together.
+        $this->get('/users?role=admin')->assertOk()->assertSee($officer['email'])->assertSee($super->email)
+            ->assertDontSee('id="filter-role"', false);
         $this->get("/users/$created->id/edit")->assertOk()->assertSee($officer['email']);
         $this->actingAs($admin)->get("/users/$created->id/edit")->assertForbidden();
         $this->actingAs($super);

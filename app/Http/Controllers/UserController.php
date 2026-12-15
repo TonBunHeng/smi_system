@@ -37,7 +37,8 @@ class UserController extends Controller
                 ->when(($filters['role'] ?? null) === 'supervisor', fn ($x) => $x->withCount(['supervisedPlacements as load' => fn ($q) => $q->active()]))
                 ->whereIn('role', $visible)
                 ->when($q, fn ($x) => $x->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")->orWhere('student_id', 'like', "%{$q}%")))
-                ->when($filters['role'] ?? null, fn ($x, $role) => $x->where('role', $role))
+                // The Administrators page lists every administrator, Super Admins included where visible.
+                ->when($filters['role'] ?? null, fn ($x, $role) => $x->whereIn('role', $role === 'admin' ? array_intersect(['admin', 'super_admin'], $visible) : [$role]))
                 ->when($filters['status'] ?? null, fn ($x, $status) => $x->where('status', $status))
                 ->orderBy('name')->paginate(20)->withQueryString(),
         ]);

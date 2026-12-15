@@ -1096,5 +1096,6 @@
     "Add student": "បន្ថែមនិស្សិត",
     "Add supervisor": "បន្ថែមអ្នកត្រួតពិនិត្យ",
     "Add administrator": "បន្ថែមអ្នកគ្រប់គ្រង",
-    "Name or email": "ឈ្មោះ ឬអ៊ីមែល"
+    "Name or email": "ឈ្មោះ ឬអ៊ីមែល",
+    "No accounts yet. Use the add button to create one.": "មិនទាន់មានគណនីនៅឡើយទេ។ ប្រើប៊ូតុងបន្ថែម ដើម្បីបង្កើតគណនីថ្មី។"
 }
