@@ -253,7 +253,11 @@ class WorkflowTest extends TestCase
             return true;
         });
         $this->assertTrue(Hash::check('new-secret', $intern->refresh()->password));
-        $this->actingAs($intern)->post('/email/verification-notification')->assertRedirect();
+        $this->actingAs($intern)->get('/profile')->assertSee(__('Email unverified'))->assertSee($intern->email)->assertSee(__('Send verification link'));
+        $this->actingAs($intern)->from('/profile')->post('/email/verification-notification')->assertRedirect('/profile')->assertSessionHas('verification_sent');
+        $this->actingAs($intern)->get('/profile')->assertSee(__('Send again'))->assertSee('data-autohide', false);
+        $this->actingAs($intern)->from('/profile')->post('/email/verification-notification')->assertRedirect('/profile')->assertSessionHasErrors('email');
+        Notification::assertSentToTimes($intern, VerifyEmail::class, 1);
         Notification::assertSentTo($intern, VerifyEmail::class, function ($notification) use ($intern) {
             $this->get($notification->toMail($intern)->actionUrl)->assertRedirect();
 

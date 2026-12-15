@@ -1086,5 +1086,9 @@
     "The student signs in on their phone.": "និស្សិតចូលប្រើប្រព័ន្ធនៅលើទូរសព្ទរបស់ខ្លួន។",
     "They scan this code with the phone camera and confirm.": "និស្សិតស្កេនកូដនេះដោយកាមេរ៉ាទូរសព្ទ រួចចុចបញ្ជាក់។",
     "This link works until :time. If it has expired, ask for a new code.": "តំណនេះប្រើបានរហូតដល់ម៉ោង :time។ ប្រសិនបើផុតកំណត់ សូមស្នើកូដថ្មី។",
-    "Valid for :minutes minutes, until :time.": "មានសុពលភាព :minutes នាទី រហូតដល់ម៉ោង :time។"
+    "Valid for :minutes minutes, until :time.": "មានសុពលភាព :minutes នាទី រហូតដល់ម៉ោង :time។",
+    "We sent a verification link to :email. Open it to verify your address.": "យើងបានផ្ញើតំណផ្ទៀងផ្ទាត់ទៅ :email ។ សូមបើកតំណនោះដើម្បីផ្ទៀងផ្ទាត់អាសយដ្ឋានរបស់អ្នក។",
+    "Verify :email so the system can send you password resets and notices.": "សូមផ្ទៀងផ្ទាត់ :email ដើម្បីឱ្យប្រព័ន្ធអាចផ្ញើការកំណត់ពាក្យសម្ងាត់ឡើងវិញ និងសេចក្តីជូនដំណឹងដល់អ្នក។",
+    "Send again": "ផ្ញើម្តងទៀត",
+    "A link was just sent. You can ask for another in :seconds seconds.": "តំណទើបតែត្រូវបានផ្ញើ។ អ្នកអាចស្នើសុំម្តងទៀតក្នុងរយៈពេល :seconds វិនាទី។"
 }

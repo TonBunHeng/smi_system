@@ -26,7 +26,7 @@
     <div class="iis-auth-card">
       <h2>{{ $heading ?? $title }}</h2>
       @if($subheading)<p>{{ $subheading }}</p>@endif
-      @if(session('success'))<div class="iis-alert iis-alert-success" role="status">{{ session('success') }}</div>@endif
+      @if(session('success'))<div class="iis-alert iis-alert-success" role="status" data-autohide>{{ session('success') }}</div>@endif
       @if($errors->any())<div class="iis-alert iis-alert-danger" role="alert">{{ $errors->first() }}</div>@endif
       {{ $slot }}
       <form method="post" action="{{ route('preferences') }}" class="iis-lang">
@@ -37,6 +37,7 @@
     </div>
   </main>
 </div>
+@if(session('success'))<x-alert-autohide/>@endif
 @stack('scripts')
 </body>
 </html>

@@ -293,6 +293,13 @@ a.iis-account-text:hover strong { text-decoration: underline; }
 .iis-alert-warning { background: var(--iis-warning-bg); border-color: #EBD49A; color: var(--iis-warning); }
 .iis-alert-info { background: var(--iis-info-bg); border-color: #B8CFE1; color: var(--iis-info); }
 .iis-alert form { margin-left: auto; }
+.iis-alert-action { align-items: center; flex-wrap: wrap; }
+.iis-alert-action p { flex: 1 1 260px; margin: 0; }
+.iis-alert-action strong { margin-right: 4px; }
+.iis-alert-action form { flex: none; }
+.iis-alert[data-autohide] { transition: opacity .25s ease-out; }
+.iis-alert.is-hiding { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .iis-alert[data-autohide] { transition: none; } }
 
 /* Empty states and definition lists */
 .iis-empty { padding: 28px 16px; text-align: center; color: var(--iis-muted); }

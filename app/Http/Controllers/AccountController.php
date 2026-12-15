@@ -9,6 +9,7 @@ use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 class AccountController extends Controller
@@ -61,11 +62,22 @@ class AccountController extends Controller
 
     public function resend(Request $request)
     {
-        if (! $request->user()->hasVerifiedEmail()) {
-            $request->user()->sendEmailVerificationNotification();
+        $user = $request->user();
+        if ($user->hasVerifiedEmail()) {
+            return back()->with('success', __('Email verified.'));
         }
 
-        return back()->with('success', __('Check your email for a verification link.'));
+        // One link a minute per account, with a clear message instead of a 429 page.
+        $key = 'verification-link:'.$user->id;
+        if (RateLimiter::tooManyAttempts($key, 1)) {
+            return back()->with('verification_sent', true)->withErrors([
+                'email' => __('A link was just sent. You can ask for another in :seconds seconds.', ['seconds' => RateLimiter::availableIn($key)]),
+            ]);
+        }
+        RateLimiter::hit($key, 60);
+        $user->sendEmailVerificationNotification();
+
+        return back()->with('verification_sent', true)->with('success', __('Check your email for a verification link.'));
     }
 
     public function preferences(Request $request)

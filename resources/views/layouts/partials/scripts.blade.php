@@ -11,6 +11,7 @@
 </dialog>
 
 <script src="{{ asset('lib/bootstrap/bootstrap.bundle.min.js') }}"></script>
+@if(session('success'))<x-alert-autohide/>@endif
 <script>
 // Forms with data-confirm ask for confirmation in an accessible dialog before submitting.
 (() => {
