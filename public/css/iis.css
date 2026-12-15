@@ -192,6 +192,9 @@ a:hover { color: var(--iis-teal-dark); }
 .iis-table .actions > * + * { margin-left: 4px; }
 .iis-table .sub, .iis-dl .sub, .iis-steps .sub { display: block; font-size: 12.5px; color: var(--iis-muted); }
 .pre-line { white-space: pre-line; }
+.iis-grade { font-size: 20px; font-weight: 600; color: var(--iis-navy); font-variant-numeric: tabular-nums; }
+.iis-grade small { margin-left: 2px; font-size: 12px; font-weight: 400; color: var(--iis-muted); }
+.iis-card-heading { margin: 0 0 2px; font-size: 15px; font-weight: 600; }
 
 /* Month calendar and agenda */
 .iis-calendar-title { margin: 0 0 12px; font-size: 16px; font-weight: 600; }

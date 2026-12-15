@@ -167,7 +167,7 @@ class Navigation
                 ['label' => 'Final Reports', 'route' => 'reports.index', 'params' => ['type' => 'final'], 'module' => 'reports', 'match' => ['reports.show'], 'icon' => 'file'],
             ],
             'Assessment & Evaluation' => [
-                ['label' => 'Evaluation Criteria', 'route' => 'criteria.index', 'module' => 'evaluations', 'icon' => 'checks'],
+                ['label' => 'Evaluation Criteria', 'route' => 'criteria.index', 'module' => 'evaluations', 'match' => ['criteria.edit'], 'icon' => 'checks'],
                 ['label' => 'Supervisor Evaluations', 'route' => 'evaluations.index', 'module' => 'evaluations', 'icon' => 'checks'],
                 ['label' => 'Final Results', 'route' => 'results.index', 'module' => 'evaluations', 'icon' => 'chart'],
             ],

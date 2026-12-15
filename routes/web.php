@@ -6,6 +6,8 @@ use App\Http\Controllers\Academic\DepartmentController;
 use App\Http\Controllers\Academic\MajorController;
 use App\Http\Controllers\Academic\StudentGroupController;
 use App\Http\Controllers\ApplicationController;
+use App\Http\Controllers\Assessment\CriterionController;
+use App\Http\Controllers\Assessment\ResultController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
@@ -52,6 +54,11 @@ Route::middleware(['auth', 'active.role:admin'])->group(function () {
         Route::post('registrations/{user}/approve', [RegistrationController::class, 'approve'])->name('registrations.approve');
         Route::post('registrations/{user}/reject', [RegistrationController::class, 'reject'])->name('registrations.reject');
         Route::resource('registrations', RegistrationController::class)->only(['index', 'show', 'update', 'destroy']);
+    });
+
+    Route::middleware('permission:evaluations')->group(function () {
+        Route::resource('criteria', CriterionController::class)->except(['create', 'show'])->parameters(['criteria' => 'criterion']);
+        Route::get('results', [ResultController::class, 'index'])->name('results.index');
     });
 
     Route::middleware('permission:users')->group(function () {

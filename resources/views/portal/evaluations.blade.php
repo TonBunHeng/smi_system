@@ -1,28 +1,66 @@
 @extends('layouts.app')
-@section('title',__('Evaluations'))
+@use('App\Support\Khmer')
+@use('App\Models\Evaluation')
+@php
+  $me = auth()->user();
+  $title = $me->isStudent() ? __('Evaluations & Results') : ($me->isSupervisor() ? __('Student Evaluations') : __('Supervisor Evaluations'));
+  $active = $placements->filter->isActive();
+  $canGrade = ! $me->isStudent() && $active->isNotEmpty() && ($access['create'] ?? false) && $criteria->isNotEmpty();
+  $pass = config('iis.pass_mark');
+@endphp
+@section('title', $title)
+@section('page-head')
+<x-page-header :title="$title" :subtitle="$me->isStudent() ? __('Your supervisor’s evaluations. The latest one is your final grade.') : __('Score each criterion. The latest evaluation of a placement is its final grade.')"/>
+@endsection
 @section('content')
-@if(auth()->user()->role!=='intern')
-<details class="box record" open>
-  <summary>{{ __('New evaluation') }}</summary>
-  <p class="muted">{{ __('Three equal scores from 0 to 5. The latest grade counts.') }}</p>
-  <form method="post" action="{{ route('evaluations.store') }}" class="entry">
-    @csrf @include('portal.selector')
-    @foreach(['professionalism'=>'Professionalism','communication'=>'Communication','technical'=>'Technical skills'] as $field=>$label)
-      <label>{{ __($label) }}<input type="number" step="0.1" min="0" max="5" name="{{ $field }}" required></label>
-    @endforeach
-    <label class="wide">{{ __('Feedback') }}<textarea name="notes" required maxlength="3000"></textarea></label>
-    <button class="btn-blue">{{ __('Save evaluation') }}</button>
+<div class="{{ $canGrade ? 'iis-grid iis-grid-aside' : '' }}">
+  <div>
+    @forelse($reviews as $e)
+      <x-card>
+        <x-slot:actions>
+          <span class="iis-grade">{{ Khmer::digits($e->grade) }}<small>/ {{ Khmer::digits(100) }}</small></span>
+          @if($e->grade >= $pass)<x-status value="approved" :label="__('Passed')"/>@else<x-status value="rejected" :label="__('Failed')"/>@endif
+        </x-slot:actions>
+        <h2 class="iis-card-heading">{{ $me->isStudent() ? $e->registration->program->title : $e->registration->intern->name }}</h2>
+        <p class="iis-help mt-0">{{ $me->isStudent() ? $e->registration->program->company->name : $e->registration->program->title }} · {{ Khmer::date($e->evaluated_at) }} · {{ $e->supervisor?->name ?? '—' }} · {{ __('Band') }} {{ Evaluation::band($e->grade) }}</p>
+        <dl class="iis-dl">
+          @forelse($e->scores as $s)
+            <dt>{{ __($s->criterion?->name ?? '') }}</dt><dd>{{ Khmer::digits($s->score + 0) }} / {{ Khmer::digits(($s->criterion?->max_score ?? 5) + 0) }}</dd>
+          @empty
+            <dt>{{ __('Professionalism') }}</dt><dd>{{ Khmer::digits($e->professionalism) }} / {{ Khmer::digits(5) }}</dd>
+            <dt>{{ __('Communication') }}</dt><dd>{{ Khmer::digits($e->communication) }} / {{ Khmer::digits(5) }}</dd>
+            <dt>{{ __('Technical skills') }}</dt><dd>{{ Khmer::digits($e->technical ?? '—') }} / {{ Khmer::digits(5) }}</dd>
+          @endforelse
+        </dl>
+        @if($e->notes)<p class="pre-line mt-3 mb-0">{{ $e->notes }}</p>@endif
+      </x-card>
+    @empty
+      <x-card><x-empty :title="__('No evaluations yet')" :message="$me->isStudent() ? __('Your supervisor evaluates you near the end of the internship.') : null"/></x-card>
+    @endforelse
+    {{ $reviews->links('pagination::bootstrap-5') }}
+  </div>
+
+  @if($canGrade)
+  <form method="post" action="{{ route('evaluations.store') }}">
+    @csrf
+    <x-card :title="__('New evaluation')">
+      <x-field :label="__('Student')" for="registration_id" name="registration_id" required>
+        <select class="iis-select" id="registration_id" name="registration_id" required>
+          <option value="">{{ __('Select student') }}</option>
+          @foreach($active as $p)<option value="{{ $p->id }}" @selected(old('registration_id', request('assignment')) == $p->id)>{{ $p->intern->name }} · {{ $p->program->title }}</option>@endforeach
+        </select>
+      </x-field>
+      @foreach($criteria as $c)
+        <x-field :label="__($c->name).' (0–'.($c->max_score + 0).')'" for="score-{{ $c->id }}" name="scores.{{ $c->id }}" required :help="$c->description ? __($c->description) : null">
+          <input class="iis-input" type="number" id="score-{{ $c->id }}" name="scores[{{ $c->id }}]" min="0" max="{{ $c->max_score + 0 }}" step="0.1" value="{{ old('scores.'.$c->id) }}" required>
+        </x-field>
+      @endforeach
+      <x-field :label="__('Feedback')" for="notes" name="notes" required>
+        <textarea class="iis-textarea" id="notes" name="notes" rows="4" maxlength="3000" required>{{ old('notes') }}</textarea>
+      </x-field>
+      <div class="iis-form-actions"><button class="iis-btn" type="submit">{{ __('Save evaluation') }}</button></div>
+    </x-card>
   </form>
-</details>
-@endif
-<div class="record-grid">
-@forelse($reviews as $e)
-  <section class="box record">
-    <div class="record-head"><strong>{{ $e->registration->label }}</strong><span class="pill pill-active">{{ $e->grade }} / 100</span></div>
-    <p class="muted">{{ $e->evaluated_at?->toDateString() }} · {{ __('Professionalism') }} {{ $e->professionalism }} · {{ __('Communication') }} {{ $e->communication }} · {{ __('Technical skills') }} {{ $e->technical }}</p>
-    <p class="notes">{{ $e->notes }}</p>
-  </section>
-@empty <div class="empty-state">{{ __('No data.') }}</div> @endforelse
+  @endif
 </div>
-{{ $reviews->links('pagination::bootstrap-5') }}
 @endsection
