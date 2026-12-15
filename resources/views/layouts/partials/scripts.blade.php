@@ -41,43 +41,47 @@
     if (closer) closer.closest('dialog').close();
   });
   document.querySelectorAll('dialog[data-open]').forEach(d => d.showModal());
-  // Sidebar groups open and close on click with a short height animation. The user's choice is remembered;
-  // the group of the current page always starts open. With "reduce motion" the group toggles instantly.
-  const navKey = 'iis.nav.groups';
+  // Sidebar groups work as an accordion: opening one closes the others, with a short height animation
+  // ("reduce motion" toggles instantly). The group of the current page starts open; on pages outside the
+  // menu, the last group the user opened is shown.
+  const navKey = 'iis.nav.open';
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let navState = {};
-  try { navState = JSON.parse(localStorage.getItem(navKey)) || {}; } catch (e) { navState = {}; }
-  const remember = group => {
-    navState[group.dataset.group] = group.open;
-    try { localStorage.setItem(navKey, JSON.stringify(navState)); } catch (e) { /* storage unavailable: state is not remembered */ }
-  };
-  document.querySelectorAll('.iis-nav-group').forEach(group => {
-    const name = group.dataset.group;
-    if (!group.hasAttribute('data-current') && name in navState) group.open = navState[name];
+  const groups = [...document.querySelectorAll('.iis-nav-group')];
+  const animations = new WeakMap();
+  const setOpen = (group, open) => {
     const items = group.querySelector('.iis-nav-items');
-    const summary = group.querySelector('summary');
-    let animation = null;
-    summary.addEventListener('click', event => {
-      if (reduceMotion.matches || !items.animate) { setTimeout(() => remember(group)); return; }
+    const isOpen = group.open && group.dataset.closing !== '1';
+    if (open === isOpen) return;
+    animations.get(group)?.cancel();
+    if (reduceMotion.matches || !items.animate) {
+      group.open = open;
+      delete group.dataset.closing;
+      return;
+    }
+    // A closed group starts from zero (browsers may still report its full size while closed).
+    const from = group.open ? items.offsetHeight : 0;
+    if (open) { delete group.dataset.closing; group.open = true; } else { group.dataset.closing = '1'; }
+    const to = open ? items.scrollHeight : 0;
+    const animation = items.animate([{height: from + 'px', opacity: open ? 0.4 : 1}, {height: to + 'px', opacity: open ? 1 : 0.4}],
+      {duration: 200, easing: 'ease-out'});
+    animations.set(group, animation);
+    animation.onfinish = () => {
+      animations.delete(group);
+      if (!open) { group.open = false; delete group.dataset.closing; }
+    };
+  };
+  if (!groups.some(group => group.hasAttribute('data-current'))) {
+    let last = null;
+    try { last = localStorage.getItem(navKey); } catch (e) { /* storage unavailable */ }
+    groups.forEach(group => { group.open = group.dataset.group === last; });
+  }
+  groups.forEach(group => {
+    group.querySelector('summary').addEventListener('click', event => {
       event.preventDefault();
-      const opening = !group.open || group.dataset.closing === '1';
-      // A closed group starts from zero (browsers may still report its full size while closed).
-      const from = group.open ? items.offsetHeight : 0;
-      animation?.cancel();
-      if (opening) {
-        delete group.dataset.closing;
-        group.open = true;
-      } else {
-        group.dataset.closing = '1';
-      }
-      const to = opening ? items.scrollHeight : 0;
-      animation = items.animate([{height: from + 'px', opacity: opening ? 0.4 : 1}, {height: to + 'px', opacity: opening ? 1 : 0.4}],
-        {duration: 200, easing: 'ease-out'});
-      animation.onfinish = () => {
-        animation = null;
-        if (!opening) { group.open = false; delete group.dataset.closing; }
-        remember(group);
-      };
+      const open = !(group.open && group.dataset.closing !== '1');
+      if (open) groups.forEach(other => { if (other !== group) setOpen(other, false); });
+      setOpen(group, open);
+      try { open ? localStorage.setItem(navKey, group.dataset.group) : localStorage.removeItem(navKey); } catch (e) { /* storage unavailable */ }
     });
   });
   document.querySelector('.iis-nav [aria-current]')?.scrollIntoView({block: 'nearest'});
