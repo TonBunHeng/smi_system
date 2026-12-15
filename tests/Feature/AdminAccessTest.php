@@ -75,6 +75,7 @@ class AdminAccessTest extends TestCase
         foreach (['/permissions', '/permissions?role=intern', '/settings', '/users?role=admin'] as $path) {
             $this->get($path)->assertOk();
         }
+        $this->get('/registrations/1')->assertRedirect('/placements/1');
         $this->get('/users/create?role=admin')->assertOk()->assertSee('value="admin" selected', false);
         $this->post('/users', $officer)->assertRedirect('/users?role=admin');
         $created = User::where('email', $officer['email'])->firstOrFail();
@@ -121,10 +122,11 @@ class AdminAccessTest extends TestCase
         $admin = User::where('role', 'admin')->firstOrFail();
         $this->actingAs($admin);
         foreach (['/', '/companies', '/companies/1', '/users', '/users/2', '/programs', '/programs/1',
-            '/registrations', '/registrations/1', '/registrations?tab=approved', '/applications',
-            '/applications?tab=approved', '/reports', '/reports/export', '/notifications', '/academics', '/activities', '/imports', '/analytics'] as $path) {
+            '/registrations', '/placements/1', '/registrations?tab=approved', '/applications',
+            '/applications?tab=under_review', '/applications?tab=cancelled', '/assignments', '/supervisor-assignments', '/reports', '/reports/export', '/notifications', '/academics', '/activities', '/imports', '/analytics'] as $path) {
             $this->get($path)->assertOk();
         }
+        $this->get('/registrations/1')->assertRedirect('/placements/1');
 
         $this->delete("/users/$admin->id")->assertForbidden();
         $this->post("/users/$admin->id/suspend")->assertForbidden();

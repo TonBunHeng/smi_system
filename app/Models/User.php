@@ -49,6 +49,16 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->belongsTo(Cohort::class);
     }
 
+    public function placements()
+    {
+        return $this->hasMany(Registration::class, 'intern_id');
+    }
+
+    public function supervisedPlacements()
+    {
+        return $this->hasMany(Registration::class, 'supervisor_id');
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->role === Role::SuperAdmin->value;

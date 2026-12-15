@@ -133,6 +133,14 @@
     pending = null;
     dialog.returnValue = '';
   });
+  // Buttons with data-dialog open the dialog of that id; data-close inside a dialog closes it.
+  document.addEventListener('click', event => {
+    const opener = event.target.closest('[data-dialog]');
+    if (opener) document.getElementById(opener.dataset.dialog)?.showModal();
+    const closer = event.target.closest('dialog [data-close]');
+    if (closer) closer.closest('dialog').close();
+  });
+  document.querySelectorAll('dialog[data-open]').forEach(d => d.showModal());
   document.querySelector('.iis-nav [aria-current]')?.scrollIntoView({block: 'nearest'});
 })();
 </script>

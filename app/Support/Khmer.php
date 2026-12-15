@@ -23,12 +23,23 @@ class Khmer
         if (! $d) {
             return '—';
         }
-        $d = Carbon::parse($d);
+        // Stored times are UTC; dates are shown as they fall in Cambodia (date-only values keep their day).
+        $d = Carbon::parse($d)->timezone(config('iis.timezone'));
         if (app()->getLocale() === 'en') {
             return $d->format('d M Y');
         }
 
         return self::digits($d->day).' '.self::MONTHS[$d->month].' '.self::digits($d->year);
+    }
+
+    /** ២០ មីនា ២០២៣ · 14:05 (Cambodian time) */
+    public static function datetime($d): string
+    {
+        if (! $d) {
+            return '—';
+        }
+
+        return self::date($d).' · '.self::digits(Carbon::parse($d)->timezone(config('iis.timezone'))->format('H:i'));
     }
 
     /** មិថុនា - កញ្ញា ២០២៦ */

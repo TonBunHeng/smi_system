@@ -15,7 +15,7 @@
   <p class="muted">{{ $report->type==='final'?__('Final report'):__('Weekly report').' '.$report->week_number }} · {{ $report->submitted_at?->format('Y-m-d') }}</p>
   <p class="notes">{{ $report->notes }}</p>
   @if($report->feedback)<p>{{ __('Feedback') }} · {{ $report->feedback }}</p>@endif
-  @if(auth()->user()->role==='supervisor' && $access['edit'] && $report->status==='pending' && $report->registration->status==='approved')
+  @if(auth()->user()->role==='supervisor' && $access['edit'] && $report->status==='pending' && $report->registration->isActive())
   <form method="post" class="entry" action="{{ route('submissions.review',$report) }}">
     @csrf <label>{{ __('Feedback') }}<input name="feedback" maxlength="2000"></label>
     <div class="record-actions"><button name="status" value="approved" class="btn-blue">{{ __('Approve') }}</button>

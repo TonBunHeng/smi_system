@@ -12,7 +12,7 @@
 @forelse($documents as $doc)
   <div class="ledger"><div><strong>{{ $doc->name }}</strong><p class="muted">{{ __($kinds[$doc->kind]) }} · {{ $doc->registration->label }}</p></div>
     <a class="btn-line" href="{{ route('documents.download',$doc) }}"><x-icon name="download"/> {{ __('Download') }}</a>
-    @if(($doc->uploaded_by===auth()->id() || auth()->user()->isAdministrator()) && $doc->registration->status==='approved')
+    @if(($doc->uploaded_by===auth()->id() || auth()->user()->isAdministrator()) && $doc->registration->isActive())
       <form action="{{ route('documents.destroy',$doc) }}" method="post" data-confirm="{{ __('Delete this item?') }}">@csrf @method('DELETE')<button class="btn-danger-line">{{ __('Delete') }}</button></form>
     @endif
   </div>

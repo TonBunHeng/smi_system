@@ -15,6 +15,7 @@ use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\SupervisorAssignmentController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,8 +43,12 @@ Route::middleware(['auth', 'active.role:admin'])->group(function () {
 
     Route::middleware('permission:registrations')->group(function () {
         Route::get('applications', [ApplicationController::class, 'index'])->name('registrations.applications');
+        Route::post('applications/{registration}/review', [ApplicationController::class, 'review'])->name('registrations.applications.review');
         Route::post('applications/{registration}/approve', [ApplicationController::class, 'approve'])->name('registrations.applications.approve');
         Route::post('applications/{registration}/reject', [ApplicationController::class, 'reject'])->name('registrations.applications.reject');
+        Route::post('applications/{registration}/cancel', [ApplicationController::class, 'cancel'])->name('registrations.applications.cancel');
+        Route::get('supervisor-assignments', [SupervisorAssignmentController::class, 'index'])->name('supervisor-assignments.index');
+        Route::post('supervisor-assignments', [SupervisorAssignmentController::class, 'store'])->name('supervisor-assignments.store');
         Route::post('registrations/{user}/approve', [RegistrationController::class, 'approve'])->name('registrations.approve');
         Route::post('registrations/{user}/reject', [RegistrationController::class, 'reject'])->name('registrations.reject');
         Route::resource('registrations', RegistrationController::class)->only(['index', 'show', 'update', 'destroy']);

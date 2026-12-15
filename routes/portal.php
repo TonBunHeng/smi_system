@@ -27,6 +27,7 @@ Route::get('verify-email/{id}/{hash}', [AccountController::class, 'verify'])->mi
 Route::middleware(['auth', 'active.role:admin'])->group(function () {
     Route::get('assignments', [AssignmentController::class, 'index'])->middleware('permission:registrations,view')->name('assignments.index');
     Route::post('assignments', [AssignmentController::class, 'assign'])->middleware('permission:registrations,edit')->name('assignments.store');
+    Route::post('assignments/{placement}/cancel', [AssignmentController::class, 'cancel'])->middleware('permission:registrations,edit')->name('assignments.cancel');
     Route::post('assignments/{placement}/complete', [AssignmentController::class, 'complete'])->middleware(['permission:registrations,edit', 'permission:certificates,create'])->name('assignments.complete');
     Route::get('analytics', [ResourceController::class, 'analytics'])->middleware('permission:analytics,view')->name('analytics.index');
     Route::get('activities', [ResourceController::class, 'activities'])->middleware('permission:activity,view')->name('activities.index');
@@ -37,6 +38,7 @@ Route::middleware(['auth', 'active.role:admin'])->group(function () {
 
 Route::middleware(['auth', 'active.role:admin,supervisor,intern'])->group(function () {
     Route::post('email/verification-notification', [AccountController::class, 'resend'])->middleware('throttle:3,1')->name('verification.send');
+    Route::get('placements/{placement}', [AssignmentController::class, 'show'])->middleware('permission:registrations,view')->name('placements.show');
     Route::get('calendar', [WorkController::class, 'calendar'])->middleware('permission:schedule,view')->name('calendar.index');
     Route::get('evaluations', [WorkController::class, 'evaluations'])->middleware('permission:evaluations,view')->name('evaluations.index');
     Route::get('attendance', [AttendanceController::class, 'index'])->middleware('permission:attendance,view')->name('attendance.index');

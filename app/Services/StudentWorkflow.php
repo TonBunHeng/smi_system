@@ -49,7 +49,7 @@ class StudentWorkflow
 
         return DB::transaction(function () use ($request, $data) {
             $user = $request->user();
-            $matches = Registration::visibleTo($user)->where('status', 'approved')
+            $matches = Registration::visibleTo($user)->active()
                 ->when(isset($data['registration_id']), fn ($q) => $q->whereKey($data['registration_id']))
                 ->lockForUpdate()->limit(2)->get();
             if ($matches->count() !== 1) {

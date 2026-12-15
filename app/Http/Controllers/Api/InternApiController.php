@@ -36,8 +36,8 @@ class InternApiController extends Controller
         $next = Meeting::where('intern_id', $u->id)->where('starts_at', '>=', now())->orderBy('starts_at')->first();
 
         return response()->json(['name' => $u->name, 'stats' => [
-            'applications' => $apps()->count(), 'approved' => $apps()->where('status', 'approved')->count(),
-            'rejected' => $apps()->where('status', 'rejected')->count(),
+            'applications' => $apps()->count(), 'approved' => $apps()->whereIn('status', Registration::ACTIVE)->count(),
+            'rejected' => $apps()->whereIn('status', ['rejected', 'cancelled'])->count(),
             'activities' => Report::where('intern_id', $u->id)->count() + Meeting::where('intern_id', $u->id)->count()],
             'next_meeting' => $next ? $this->meeting($next) : null]);
     }
@@ -68,10 +68,13 @@ class InternApiController extends Controller
     {
         $rows = Registration::with('program.company')->where('intern_id', $r->user()->id)->latest()->get();
 
-        return response()->json(['counts' => ['all' => $rows->count(), 'pending' => $rows->where('status', 'pending')->count(),
-            'completed' => $rows->where('status', 'completed')->count(), 'approved' => $rows->where('status', 'approved')->count(), 'rejected' => $rows->where('status', 'rejected')->count()],
+        // The mobile app knows four statuses; the newer lifecycle statuses are reported as their closest match.
+        $status = $rows->countBy(fn ($x) => $x->apiStatus());
+
+        return response()->json(['counts' => ['all' => $rows->count(), 'pending' => $status['pending'] ?? 0,
+            'completed' => $status['completed'] ?? 0, 'approved' => $status['approved'] ?? 0, 'rejected' => $status['rejected'] ?? 0],
             'items' => $rows->map(fn ($x) => ['id' => $x->id, 'title' => $x->program?->title ?? '', 'company' => $x->program?->company?->name ?? '',
-                'status' => in_array($x->status, ['approved', 'rejected', 'completed']) ? $x->status : 'pending', 'applied_label' => Khmer::date($x->created_at)])->values()]);
+                'status' => $x->apiStatus(), 'applied_label' => Khmer::date($x->created_at)])->values()]);
     }
 
     private function profile($u): array

@@ -38,7 +38,7 @@ class DemoSeederTest extends TestCase
         foreach ($original as $table => $count) {
             $this->assertGreaterThan(0, $count, $table);
         }
-        foreach (['approved', 'completed', 'pending', 'rejected'] as $status) {
+        foreach (['in_progress', 'completed', 'pending', 'rejected'] as $status) {
             $this->assertDatabaseHas('registrations', compact('status'));
         }
         foreach (Certificate::with('registration.evaluation', 'registration.attendance')->get() as $certificate) {

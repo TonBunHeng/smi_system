@@ -57,8 +57,8 @@ class ProgramController extends Controller
 
     public function destroy(Program $program): RedirectResponse
     {
-        if ($program->registrations()->whereIn('status', ['approved', 'completed'])->exists()) {
-            return back()->withErrors(['program' => __('This assignment is in use.')]);
+        if ($program->registrations()->exists()) {
+            return back()->withErrors(['program' => __('This program has applications or placements. Close it instead of deleting it.')]);
         }
         $program->delete();
 

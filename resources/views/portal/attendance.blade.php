@@ -2,7 +2,7 @@
 @section('title',__('Attendance'))
 @section('content')
 <div class="record-grid">
-@foreach($placements->where('status','approved') as $p)
+@foreach($placements->filter->isActive() as $p)
 <div class="box record record-head">
   <strong>{{ $p->label }}</strong>
   @if(auth()->user()->role==='intern')

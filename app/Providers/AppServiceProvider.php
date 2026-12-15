@@ -3,21 +3,26 @@
 namespace App\Providers;
 
 use App\Jobs\TelegramAlert;
+use App\Models\AcademicYear;
 use App\Models\Activity;
 use App\Models\AppNotification;
 use App\Models\Attendance;
 use App\Models\Certificate;
 use App\Models\Cohort;
 use App\Models\Company;
+use App\Models\Department;
 use App\Models\Document;
 use App\Models\Evaluation;
+use App\Models\Major;
 use App\Models\Meeting;
 use App\Models\Program;
 use App\Models\Registration;
 use App\Models\Report;
 use App\Models\RolePermission;
 use App\Models\Setting;
+use App\Models\SupervisorAssignment;
 use App\Models\User;
+use App\Services\InternshipLifecycle;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
@@ -31,7 +36,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(fn (User $user) => $user->isSuperAdmin() ? true : null);
         foreach ([Attendance::class, Certificate::class, Cohort::class, Company::class, Document::class,
             Evaluation::class, Meeting::class, Program::class, Registration::class, Report::class,
-            RolePermission::class, Setting::class, User::class] as $model) {
+            RolePermission::class, Setting::class, User::class, SupervisorAssignment::class, AcademicYear::class,
+            Department::class, Major::class] as $model) {
             foreach (['created', 'updated', 'deleted'] as $event) {
                 $model::$event(function ($item) use ($event) {
                     $action = $event;
@@ -42,6 +48,8 @@ class AppServiceProvider extends ServiceProvider
                 });
             }
         }
+        // The first attendance record shows that an assigned placement has started.
+        Attendance::created(fn (Attendance $attendance) => app(InternshipLifecycle::class)->start($attendance->registration, $attendance->checked_in));
         User::updating(function (User $user) {
             if ($user->isDirty('email')) {
                 $user->email_verified_at = null;

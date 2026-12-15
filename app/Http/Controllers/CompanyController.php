@@ -25,9 +25,9 @@ class CompanyController extends Controller
                 'total' => Company::count(),
                 'active' => Company::where('status', 'active')->count(),
                 'pending' => Company::where('status', 'pending')->count(),
-                'interns' => Registration::whereIn('status', ['approved', 'completed'])->count(),
+                'interns' => Registration::whereIn('status', Registration::PLACED)->count(),
             ],
-            'companies' => Company::withCount(['registrations as working_count' => fn ($x) => $x->where('registrations.status', 'approved')])->when($q->isNotEmpty(), fn ($x) => $x->where('name', 'like', "%{$q}%"))
+            'companies' => Company::withCount(['registrations as working_count' => fn ($x) => $x->whereIn('registrations.status', Registration::ACTIVE)])->when($q->isNotEmpty(), fn ($x) => $x->where('name', 'like', "%{$q}%"))
                 ->when($status->isNotEmpty(), fn ($x) => $x->where('status', $status))
                 ->latest()->paginate(10)->withQueryString(),
             'industries' => $industries,
@@ -49,7 +49,7 @@ class CompanyController extends Controller
     public function show(Company $company): View
     {
         $regs = fn () => Registration::whereHas('program', fn ($q) => $q->where('company_id', $company->id));
-        $working = $regs()->where('status', 'approved')->with(['intern', 'program'])->get();
+        $working = $regs()->whereIn('status', Registration::ACTIVE)->with(['intern', 'program'])->get();
         $completed = $regs()->where('status', 'completed')->count();
         $rejected = $regs()->where('status', 'rejected')->count();
         $rate = ($completed + $rejected) > 0 ? round($completed / ($completed + $rejected) * 100).'%' : '-';
@@ -80,8 +80,8 @@ class CompanyController extends Controller
 
     public function destroy(Company $company): RedirectResponse
     {
-        if ($company->registrations()->whereIn('registrations.status', ['approved', 'completed'])->exists()) {
-            return back()->withErrors(['company' => __('This assignment is in use.')]);
+        if ($company->programs()->exists()) {
+            return back()->withErrors(['company' => __('This company has internship programs. Delete them first, or mark the company inactive.')]);
         }
         if ($company->logo) {
             Storage::disk('public')->delete($company->logo);

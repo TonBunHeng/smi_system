@@ -7,6 +7,7 @@ use App\Models\AppNotification;
 use App\Models\Cohort;
 use App\Models\Major;
 use App\Models\Registration;
+use App\Models\SupervisorAssignment;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -122,7 +123,9 @@ class UserController extends Controller
     public function destroy(User $user): RedirectResponse
     {
         abort_if($user->is(auth()->user()) || ! auth()->user()->canManageAccount($user), 403);
-        if (Registration::whereIn('status', ['approved', 'completed'])->where(fn ($q) => $q->where('intern_id', $user->id)->orWhere('supervisor_id', $user->id))->exists()) {
+        $placed = Registration::whereIn('status', [...Registration::PLACED, 'cancelled'])
+            ->where(fn ($q) => $q->where('intern_id', $user->id)->orWhere('supervisor_id', $user->id))->exists();
+        if ($placed || SupervisorAssignment::where('supervisor_id', $user->id)->exists()) {
             return back()->withErrors(['user' => __('This assignment is in use.')]);
         }
         if ($user->avatar) {

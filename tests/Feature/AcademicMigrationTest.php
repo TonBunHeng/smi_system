@@ -32,7 +32,8 @@ class AcademicMigrationTest extends TestCase
         DB::table('cohorts')->insert(['academic_year' => '2026-2027', 'semester' => '1', 'department' => 'IT', 'major' => 'Networking', 'batch' => 'B', 'created_at' => now(), 'updated_at' => now()]);
         $student = User::where('role', 'intern')->firstOrFail();
         DB::table('users')->where('id', $student->id)->update(['major' => 'Net. (old name)']);
-        Registration::where('intern_id', $student->id)->update(['cohort_id' => $cohort]);
+        // Data as it was before the lifecycle statuses existed.
+        Registration::where('intern_id', $student->id)->update(['cohort_id' => $cohort, 'status' => 'approved']);
 
         $migration->up();
         $this->assertSame(1, DB::table('registrations')->count(), 'Rebuilding tables on SQLite must not cascade deletes.');

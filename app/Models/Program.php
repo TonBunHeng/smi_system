@@ -23,7 +23,7 @@ class Program extends Model
     {
         return $query->where('status', 'open')->where('end_date', '>=', now(config('iis.timezone'))->toDateString())
             ->whereHas('company', fn ($q) => $q->where('status', 'active'))
-            ->where('slots', '>', Registration::selectRaw('count(*)')->whereColumn('program_id', 'programs.id')->where('status', 'approved'));
+            ->where('slots', '>', Registration::selectRaw('count(*)')->whereColumn('program_id', 'programs.id')->whereIn('status', Registration::ACTIVE));
     }
 
     public function available(): bool

@@ -34,7 +34,7 @@
         <div><strong>{{ $event->title }} · {{ $event->registration->intern->name }}</strong>
         <p class="muted">{{ $event->kind==='meeting'?__('Meeting'):__('Report deadline') }} · {{ $event->topic }}</p></div>
         <span>{{ $event->starts_at->timezone(config('iis.timezone'))->format('H:i') }} {{ $event->ends_at?' – '.$event->ends_at->timezone(config('iis.timezone'))->format('H:i'):'' }}</span>
-        @if(auth()->user()->role!=='intern' && $event->registration->status==='approved')
+        @if(auth()->user()->role!=='intern' && $event->registration->isActive())
         <form action="{{ route('calendar.destroy',$event) }}" method="post" data-confirm="{{ __('Delete this item?') }}">@csrf @method('DELETE')<button class="btn-danger-line">{{ __('Cancel event') }}</button></form>
         @endif
       </div>

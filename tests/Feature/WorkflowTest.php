@@ -75,17 +75,18 @@ class WorkflowTest extends TestCase
         $program = $p->program;
         $program->update(['slots' => 1]);
         $data = ['program_id' => $program->id, 'intern_id' => $intern->id, 'supervisor_id' => $this->person('supervisor')->id];
-        $this->actingAs($this->person('admin'))->post("/applications/$p->id/approve")->assertSessionHasErrors('assignment');
+        $this->actingAs($this->person('admin'))->post("/applications/$p->id/approve")->assertSessionHasErrors('status');
         $this->post('/assignments', $data)->assertSessionHasErrors('program_id');
         $this->put("/registrations/$p->id", ['status' => 'approved'])->assertSessionHasErrors('status');
         $program->update(['slots' => 2, 'status' => 'closed']);
-        $this->post("/applications/$p->id/approve")->assertSessionHasErrors('assignment');
+        $this->post("/applications/$p->id/approve")->assertSessionHasErrors('status');
         $this->assertSame('pending', $p->refresh()->status);
         $program->update(['status' => 'open']);
         $this->post("/applications/$p->id/approve")->assertSessionHasNoErrors();
         $this->assertSame('approved', $p->refresh()->status);
         $this->post('/assignments', $data)->assertSessionHasNoErrors();
-        $this->post("/applications/$p->id/reject")->assertSessionHasErrors('assignment');
+        $this->assertSame('assigned', $p->refresh()->status);
+        $this->post("/applications/$p->id/reject")->assertSessionHasErrors('status');
         $this->assertEquals($data['supervisor_id'], $p->refresh()->supervisor_id);
     }
 
@@ -126,7 +127,7 @@ class WorkflowTest extends TestCase
         $major = Major::create(['department_id' => Department::create(['name' => 'Science'])->id, 'name' => 'IT']);
         $this->actingAs($admin)->post('/academics', ['academic_year_id' => $year->id, 'semester' => '2', 'major_id' => $major->id, 'batch' => 'A'])->assertRedirect()->assertSessionHasNoErrors();
         $this->post('/assignments', ['intern_id' => $intern->id, 'program_id' => 1, 'supervisor_id' => $supervisor->id, 'cohort_id' => Cohort::firstOrFail()->id])->assertRedirect()->assertSessionHasNoErrors();
-        $this->assertEquals('approved', $p->refresh()->status);
+        $this->assertEquals('assigned', $p->refresh()->status);
         $this->post("/assignments/$p->id/complete")->assertSessionHasErrors('assignment');
         $this->actingAs($intern)->post('/submissions', ['registration_id' => $p->id, 'type' => 'final', 'notes' => 'Final work'])->assertRedirect();
         $report = $p->reports()->firstOrFail();

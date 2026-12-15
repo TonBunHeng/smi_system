@@ -11,6 +11,7 @@ use App\Models\Evaluation;
 use App\Models\Message;
 use App\Models\Program;
 use App\Models\Registration;
+use App\Models\SupervisorAssignment;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -118,7 +119,7 @@ class DatabaseSeeder extends Seeder
             'draft', $today->addMonthNoOverflow(), $today->addMonthsNoOverflow(4));
 
         $starter = Registration::where('intern_id', $intern->id)->where('supervisor_id', $supervisor->id)
-            ->where('status', 'approved')->whereHas('program', fn ($q) => $q->where('title', 'Frontend Developer Intern'))->first();
+            ->active()->whereHas('program', fn ($q) => $q->where('title', 'Frontend Developer Intern'))->first();
         if ($starter) {
             $this->calendar($starter, $today, 0);
             $this->conversation($intern, $supervisor);
@@ -141,15 +142,19 @@ class DatabaseSeeder extends Seeder
         $start = CarbonImmutable::parse($program->start_date, $today->timezone);
         $end = $completed ? CarbonImmutable::parse($program->end_date, $today->timezone) : $today;
         $applied = $supervisor ? $start->subDays(3) : $today->subDays(1 + $index);
+        $reviewed = $supervisor || $status === 'rejected' ? $applied->addDay()->setTime(9, 0)->utc() : null;
+        $finished = $completed ? $end->setTime(17, 0)->utc() : null;
+        // Placements with a supervisor and attendance are running ("in progress") until they are completed.
         $placement = Registration::firstOrCreate(['intern_id' => $student->id, 'program_id' => $program->id], [
-            'cohort_id' => $cohort->id, 'supervisor_id' => $supervisor?->id, 'status' => $status,
+            'cohort_id' => $cohort->id, 'supervisor_id' => $supervisor?->id, 'status' => $status === 'approved' && $supervisor ? 'in_progress' : $status,
             'applied_at' => $applied->toDateString(), 'created_at' => $applied->setTime(10, 0)->utc(),
-            'completed_at' => $completed ? $end->setTime(17, 0)->utc() : null,
+            'reviewed_at' => $reviewed, 'completed_at' => $finished, 'verified_at' => $finished,
         ]);
         // Never regenerate history after someone edits or completes a demo placement.
         if (! $placement->wasRecentlyCreated || ! $supervisor) {
             return;
         }
+        SupervisorAssignment::create(['registration_id' => $placement->id, 'supervisor_id' => $supervisor->id, 'assigned_at' => $reviewed, 'ended_at' => $finished]);
 
         foreach (range($completed ? 10 : 5, 1) as $day) {
             $date = $end->subWeekdays($day);
@@ -158,6 +163,7 @@ class DatabaseSeeder extends Seeder
                 'checked_in' => $date->setTime(8, 30)->utc(), 'checked_out' => $date->setTime(15 + $index % 3, 30)->utc(),
             ]);
         }
+        $placement->update(['started_at' => $placement->attendance()->min('checked_in')]);
         $review = $completed ? 'approved' : ['approved', 'pending', 'rejected', 'draft'][$index % 4];
         $placement->reports()->create([
             'intern_id' => $student->id, 'company_id' => $program->company_id, 'type' => $completed ? 'final' : 'weekly',
