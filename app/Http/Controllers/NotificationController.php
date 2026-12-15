@@ -12,9 +12,10 @@ class NotificationController extends Controller
     public function index(Request $request): View
     {
         // create one urgent notification per open program ending within 7 days
-        Program::where('status', 'open')->whereBetween('end_date', [today()->toDateString(), today()->addDays(7)->toDateString()])->get()
-            ->each(function ($p) {
-                $days = (int) abs(today()->diffInDays(Carbon::parse($p->end_date)->startOfDay(), false));
+        $today = today('Asia/Phnom_Penh');
+        Program::where('status', 'open')->whereBetween('end_date', [$today->toDateString(), $today->copy()->addDays(7)->toDateString()])->get()
+            ->each(function ($p) use ($today) {
+                $days = (int) abs($today->diffInDays(Carbon::parse($p->end_date, 'Asia/Phnom_Penh')->startOfDay(), false));
                 AppNotification::notify('urgent', 'កម្មវិធី ' . $p->title . ' ជិតផុតកំណត់', 'នៅសល់ ' . Khmer::digits($days) . ' ថ្ងៃ', 'deadline:' . $p->id);
             });
 

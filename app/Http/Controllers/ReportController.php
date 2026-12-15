@@ -12,10 +12,13 @@ class ReportController extends Controller
     {
         $period = $r->query('period', 'month');
         $q = Report::with(['intern', 'company'])->where('status', '!=', 'draft')->latest('submitted_at');
+        // submitted_at is stored in UTC; the periods follow Cambodian calendar months.
+        $now = now('Asia/Phnom_Penh');
+        $range = fn ($start, $end) => $q->whereBetween('submitted_at', [$start->utc(), $end->utc()]);
         match ($period) {
-            'month' => $q->whereBetween('submitted_at', [now()->startOfMonth(), now()->endOfMonth()]),
-            'last' => $q->whereBetween('submitted_at', [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()]),
-            'year' => $q->whereYear('submitted_at', now()->year),
+            'month' => $range($now->copy()->startOfMonth(), $now->copy()->endOfMonth()),
+            'last' => $range($now->copy()->subMonthNoOverflow()->startOfMonth(), $now->copy()->subMonthNoOverflow()->endOfMonth()),
+            'year' => $range($now->copy()->startOfYear(), $now->copy()->endOfYear()),
             default => null,
         };
         if ($r->filled('company')) $q->where('company_id', $r->query('company'));

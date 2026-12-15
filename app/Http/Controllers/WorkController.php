@@ -69,7 +69,7 @@ class WorkController extends Controller
             array_fill_keys(['technical', 'professionalism', 'communication'], 'required|numeric|between:0,5|decimal:0,1'));
         $p = Registration::findOrFail($data['registration_id']);
         $p->authorizeAccess($request->user(), true);
-        Evaluation::create($data + ['intern_id' => $p->intern_id, 'supervisor_id' => $request->user()->id, 'evaluated_at' => today()]);
+        Evaluation::create($data + ['intern_id' => $p->intern_id, 'supervisor_id' => $request->user()->id, 'evaluated_at' => today('Asia/Phnom_Penh')]);
         AppNotification::notifyUser($p->intern_id, 'report', __('Evaluation posted'));
 
         return back()->with('success', __('Saved.'));

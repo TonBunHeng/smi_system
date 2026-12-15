@@ -18,6 +18,7 @@ class DashboardController extends Controller
         $deps = Registration::join('programs', 'programs.id', '=', 'registrations.program_id')
             ->selectRaw('programs.department as dep, count(*) as c')->groupBy('programs.department')->orderByDesc('c')->get();
         $total = max(1, $deps->sum('c'));
+        $today = today('Asia/Phnom_Penh');
         $palette = ['#0088ff', '#47ff93', '#ff8800', '#a855f7', '#ec4899'];
         $depts = $deps->values()->map(fn ($d, $i) => ['name' => $d->dep ?: 'Other', 'pct' => (int) round($d->c / $total * 100), 'color' => $palette[$i % 5]]);
 
@@ -30,8 +31,8 @@ class DashboardController extends Controller
                 'pending' => User::where('status', 'pending')->count(),
             ],
             'chart' => $chart, 'depts' => $depts,
-            'soon' => Program::whereBetween('end_date', [now()->toDateString(), now()->addDays(7)->toDateString()])->count(),
-            'later' => Program::whereBetween('end_date', [now()->addDays(8)->toDateString(), now()->addDays(30)->toDateString()])->count(),
+            'soon' => Program::whereBetween('end_date', [$today->toDateString(), $today->copy()->addDays(7)->toDateString()])->count(),
+            'later' => Program::whereBetween('end_date', [$today->copy()->addDays(8)->toDateString(), $today->copy()->addDays(30)->toDateString()])->count(),
             'newIntern' => User::where('role', 'intern')->latest()->first(),
             'newProgram' => Program::latest()->first(),
             'reports' => \App\Models\Report::count(),

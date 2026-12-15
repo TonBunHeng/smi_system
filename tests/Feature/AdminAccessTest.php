@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Company;
+use App\Models\Report;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -20,6 +21,8 @@ class AdminAccessTest extends TestCase
         $this->post('/login', ['email' => 'admin@example.com', 'password' => 'password'])
             ->assertRedirect('/users');
         $this->assertAuthenticated();
+        $this->assertNotNull(auth()->user()->fresh()->last_login_at);
+        $this->assertDatabaseMissing('activities', ['subject' => 'User', 'action' => 'updated']);
         $this->get('/users')->assertOk();
         $this->post('/logout')->assertRedirect('/login');
         $this->assertGuest();
@@ -82,5 +85,16 @@ class AdminAccessTest extends TestCase
         $this->post('/applications/1/approve')->assertForbidden();
         $this->post('/settings/reset')->assertForbidden();
         $this->get('/permissions')->assertOk();
+    }
+
+    public function test_report_periods_follow_cambodian_months(): void
+    {
+        $this->travelTo('2026-12-15 12:00:00');
+        $report = Report::firstOrFail();
+        // 2026-11-30 18:00 UTC is already 1 December in Phnom Penh.
+        $report->update(['title' => 'Local December report', 'submitted_at' => '2026-11-30 18:00:00']);
+        $this->actingAs(User::where('role', 'admin')->firstOrFail());
+        $this->get('/reports?period=month')->assertOk()->assertSee('Local December report');
+        $this->get('/reports?period=last')->assertOk()->assertDontSee('Local December report');
     }
 }

@@ -25,7 +25,7 @@ class SessionController extends Controller
         }
 
         $request->session()->regenerate();
-        $request->user()->update(['last_login_at' => now()]);
+        $request->user()->forceFill(['last_login_at' => now()])->saveQuietly();
 
         if ($portal && ! str_contains((string) $request->session()->get('url.intended'), '/attendance/')) {
             $request->session()->forget('url.intended');
