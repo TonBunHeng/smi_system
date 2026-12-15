@@ -42,6 +42,12 @@
     if (closer) closer.closest('dialog').close();
   });
   document.querySelectorAll('dialog[data-open]').forEach(d => d.showModal());
+  // A tab row that scrolls sideways starts with the current tab in view.
+  document.querySelectorAll('.iis-tabs [aria-current="page"]').forEach(tab => {
+    const row = tab.closest('.iis-tabs');
+    const over = tab.getBoundingClientRect().right - row.getBoundingClientRect().right;
+    if (over > 0) row.scrollLeft += over + 16;
+  });
   // Sidebar groups work as an accordion: opening one closes the others, with a short height animation
   // ("reduce motion" toggles instantly). The group of the current page starts open; on pages outside the
   // menu, the last group the user opened is shown.

@@ -15,11 +15,12 @@
   <x-slot:filters>
     <x-search-filter :placeholder="__('Student, student ID or program')" :keep="['tab']"/>
   </x-slot:filters>
+  @php($fourth = $tab === 'cancelled' ? __('Reason') : ($tab === 'rejected' ? __('Decision') : __('Status')))
   <div class="iis-table-wrap">
     <table class="iis-table stack">
       <thead><tr>
         <th scope="col">{{ __('Student') }}</th><th scope="col">{{ __('Program') }}</th><th scope="col">{{ __('Applied on') }}</th>
-        <th scope="col">{{ $tab === 'cancelled' ? __('Reason') : ($tab === 'rejected' ? __('Decision') : __('Status')) }}</th>
+        <th scope="col">{{ $fourth }}</th>
         <th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th>
       </tr></thead>
       <tbody>
@@ -27,12 +28,16 @@
         <tr>
           <td data-label="{{ __('Student') }}"><a href="{{ route('placements.show', $r) }}">{{ $r->intern?->name }}</a><span class="sub">{{ collect([$r->intern?->student_id, $r->intern?->majorRecord?->name ?? $r->intern?->major])->filter()->implode(' · ') ?: $r->intern?->email }}</span></td>
           <td data-label="{{ __('Program') }}">{{ $r->program?->title }}<span class="sub">{{ $r->program?->company?->name }}</span></td>
-          <td data-label="{{ __('Applied on') }}">{{ Khmer::date($r->applied_at ?? $r->created_at) }}</td>
-          <td data-label="{{ __('Status') }}">
+          <td data-label="{{ __('Applied on') }}" class="text-nowrap">{{ Khmer::date($r->applied_at ?? $r->created_at) }}</td>
+          <td data-label="{{ $fourth }}">
             @if($tab === 'cancelled')
-              {{ $r->cancelled_reason ?: '—' }}<span class="sub">{{ Khmer::date($r->cancelled_at) }}</span>
+              {{ $r->cancelled_reason ?: '—' }}@if($r->cancelled_at)<span class="sub">{{ Khmer::date($r->cancelled_at) }}</span>@endif
             @elseif($tab === 'rejected')
-              {{ $r->reviewer?->name ?? '—' }}<span class="sub">{{ Khmer::date($r->reviewed_at) }}</span>
+              @if($r->reviewer || $r->reviewed_at)
+                {{ $r->reviewer?->name ?? __('Unknown') }}@if($r->reviewed_at)<span class="sub">{{ Khmer::date($r->reviewed_at) }}</span>@endif
+              @else
+                —
+              @endif
             @else
               <x-status :value="$r->status"/>
             @endif
