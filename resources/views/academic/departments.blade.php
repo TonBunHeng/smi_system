@@ -1,15 +1,17 @@
 @use('App\Support\Khmer')
 <x-app-layout :title="__('Departments')">
+<x-slot:header>
+<x-page-header :title="__('Departments')" :subtitle="__('Departments group majors. Open a department to see its majors.')"/>
+</x-slot:header>
 <div class="iis-grid iis-grid-aside">
-  <x-card :title="__('Departments')" flush>
+  <x-card :title="trans_choice(':count department|:count departments', $departments->count(), ['count' => Khmer::digits($departments->count())])" flush>
     <div class="iis-table-wrap">
       <table class="iis-table stack">
-        <thead><tr><th scope="col">{{ __('Code') }}</th><th scope="col">{{ __('Name') }}</th><th scope="col" class="num">{{ __('Majors') }}</th><th scope="col" class="num">{{ __('Cohorts') }}</th><th scope="col" class="num">{{ __('Students') }}</th><th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th></tr></thead>
+        <thead><tr><th scope="col">{{ __('Name') }}</th><th scope="col" class="num">{{ __('Majors') }}</th><th scope="col" class="num">{{ __('Cohorts') }}</th><th scope="col" class="num">{{ __('Students') }}</th><th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th></tr></thead>
         <tbody>
         @forelse($departments as $item)
           <tr>
-            <td data-label="{{ __('Code') }}">{{ $item->code ?: '—' }}</td>
-            <td data-label="{{ __('Name') }}"><a href="{{ route('majors.index', ['department' => $item->id]) }}">{{ $item->name }}</a></td>
+            <td data-label="{{ __('Name') }}"><a href="{{ route('majors.index', ['department' => $item->id]) }}">{{ $item->name }}</a>@if($item->code)<span class="sub">{{ __('Code') }}: {{ $item->code }}</span>@endif</td>
             <td data-label="{{ __('Majors') }}" class="num">{{ Khmer::digits($item->majors_count) }}</td>
             <td data-label="{{ __('Cohorts') }}" class="num">{{ Khmer::digits($item->cohorts_count) }}</td>
             <td data-label="{{ __('Students') }}" class="num">{{ Khmer::digits($item->students_count) }}</td>
@@ -21,7 +23,7 @@
             </td>
           </tr>
         @empty
-          <tr><td colspan="6"><x-empty :message="__('Add the first department.')"/></td></tr>
+          <tr><td colspan="5"><x-empty :message="__('Add the first department.')"/></td></tr>
         @endforelse
         </tbody>
       </table>

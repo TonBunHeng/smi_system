@@ -1101,5 +1101,7 @@
     "Cohorts are grouped by academic year. Only one year is current at a time.": "ជំនាន់ត្រូវបានដាក់ជាក្រុមតាមឆ្នាំសិក្សា។ មានតែឆ្នាំមួយប៉ុណ្ណោះដែលជាឆ្នាំបច្ចុប្បន្ន។",
     ":count academic year|:count academic years": "ឆ្នាំសិក្សា :count|ឆ្នាំសិក្សា :count",
     "A cohort is one group of a major in an academic year and semester. Students are enrolled in a cohort.": "ជំនាន់ គឺជាក្រុមមួយនៃឯកទេស ក្នុងឆ្នាំសិក្សា និងឆមាសមួយ។ និស្សិតត្រូវបានចុះឈ្មោះក្នុងជំនាន់មួយ។",
-    ":count cohort|:count cohorts": "ជំនាន់ :count|ជំនាន់ :count"
+    ":count cohort|:count cohorts": "ជំនាន់ :count|ជំនាន់ :count",
+    "Departments group majors. Open a department to see its majors.": "ដេប៉ាតឺម៉ង់ដាក់ឯកទេសជាក្រុម។ បើកដេប៉ាតឺម៉ង់មួយ ដើម្បីមើលឯកទេសរបស់វា។",
+    ":count department|:count departments": "ដេប៉ាតឺម៉ង់ :count|ដេប៉ាតឺម៉ង់ :count"
 }
