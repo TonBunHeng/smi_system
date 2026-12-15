@@ -146,7 +146,7 @@ class Navigation
             ],
             'Internship Management' => [
                 ['label' => 'Internship Programs', 'route' => 'programs.index', 'module' => 'programs', 'icon' => 'case', 'match' => ['programs.show']],
-                ['label' => 'Companies / Organizations', 'route' => 'companies.index', 'module' => 'companies', 'icon' => 'building', 'match' => ['companies.show']],
+                ['label' => 'Companies / Organizations', 'route' => 'companies.index', 'module' => 'companies', 'icon' => 'building', 'match' => ['companies.show', 'companies.edit']],
                 ['label' => 'Internship Applications', 'route' => 'registrations.applications', 'module' => 'registrations', 'icon' => 'file'],
                 ['label' => 'Student Registrations', 'route' => 'registrations.index', 'module' => 'registrations', 'icon' => 'user-check', 'match' => ['registrations.show']],
                 ['label' => 'Internship Placements', 'route' => 'assignments.index', 'module' => 'registrations', 'icon' => 'case', 'match' => ['placements.show']],

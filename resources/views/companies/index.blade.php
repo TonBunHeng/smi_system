@@ -1,9 +1,9 @@
 @extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Support\Status')
-@section('title', __('Companies / Institutions'))
+@section('title', __('Companies / Organizations'))
 @section('page-head')
-<x-page-header :title="__('Companies / Institutions')" :subtitle="__('Partner organisations that host internship programs.')">
+<x-page-header :title="__('Companies / Organizations')" :subtitle="__('Partner organisations that host internship programs.')">
   @if($access['create'])
     <x-slot:actions><button type="button" class="iis-btn" data-dialog="company-dialog"><x-icon name="plus" :size="16"/> {{ __('Add company') }}</button></x-slot:actions>
   @endif
