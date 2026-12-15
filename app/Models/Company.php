@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Company extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = ['logo', 'name', 'industry', 'contact_name', 'contact_email', 'email', 'phone', 'address', 'status', 'max_interns', 'description'];
 
     public function programs()

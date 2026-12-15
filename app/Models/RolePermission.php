@@ -48,7 +48,7 @@ class RolePermission extends Model
         'supervisor' => [
             'users' => [1, 0, 0, 0], 'companies' => [1, 1, 1, 0], 'programs' => [1, 1, 1, 1], 'registrations' => [1, 1, 1, 0],
             'attendance' => [1, 1, 1, 0], 'schedule' => [1, 1, 1, 1], 'reports' => [1, 1, 1, 0], 'evaluations' => [1, 1, 1, 0],
-            'documents' => [1, 1, 0, 1], 'certificates' => [1, 0, 0, 0], 'communication' => [1, 1, 0, 0], 'analytics' => [1, 0, 0, 0],
+            'documents' => [1, 1, 1, 1], 'certificates' => [1, 0, 0, 0], 'communication' => [1, 1, 0, 0], 'analytics' => [1, 0, 0, 0],
         ],
         'intern' => [
             'companies' => [1, 0, 0, 0], 'programs' => [1, 0, 0, 0], 'registrations' => [1, 1, 0, 0], 'attendance' => [1, 1, 0, 0],

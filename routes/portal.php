@@ -23,11 +23,13 @@ Route::middleware('guest')->group(function () {
     Route::view('reset-password/{token}', 'auth.password')->name('password.reset');
     Route::post('reset-password', [AccountController::class, 'reset'])->middleware('throttle:5,1')->name('password.update');
 });
+Route::get('verify/{serial?}', [ResourceController::class, 'verify'])->middleware('throttle:30,1')->name('certificates.verify');
 Route::get('verify-email/{id}/{hash}', [AccountController::class, 'verify'])->middleware(['signed', 'throttle:10,1'])->name('verification.verify');
 
 Route::middleware(['auth', 'active.role:admin'])->group(function () {
     Route::get('assignments', [AssignmentController::class, 'index'])->middleware('permission:registrations,view')->name('assignments.index');
     Route::post('assignments', [AssignmentController::class, 'assign'])->middleware('permission:registrations,edit')->name('assignments.store');
+    Route::post('certificates/{certificate}/revoke', [ResourceController::class, 'revoke'])->middleware('permission:certificates,edit')->name('certificates.revoke');
     Route::post('attendance/records', [AttendanceController::class, 'store'])->middleware('permission:attendance,create')->name('attendance.store');
     Route::post('assignments/{placement}/cancel', [AssignmentController::class, 'cancel'])->middleware('permission:registrations,edit')->name('assignments.cancel');
     Route::post('assignments/{placement}/complete', [AssignmentController::class, 'complete'])->middleware(['permission:registrations,edit', 'permission:certificates,create'])->name('assignments.complete');
@@ -60,6 +62,7 @@ Route::middleware(['auth', 'active.role:admin,supervisor,intern'])->group(functi
         Route::post('calendar', [WorkController::class, 'schedule'])->middleware('permission:schedule,create')->name('calendar.store');
         Route::delete('calendar/{meeting}', [WorkController::class, 'cancel'])->middleware('permission:schedule,delete')->name('calendar.destroy');
         Route::post('evaluations', [WorkController::class, 'grade'])->middleware('permission:evaluations,create')->name('evaluations.store');
+        Route::post('documents/{document}/review', [ResourceController::class, 'review'])->middleware('permission:documents,edit')->name('documents.review');
         Route::put('attendance/records/{attendance}', [AttendanceController::class, 'update'])->middleware('permission:attendance,edit')->name('attendance.update');
         Route::get('attendance/{placement}/code', [AttendanceController::class, 'code'])->middleware('permission:attendance,create')->name('attendance.code');
     });

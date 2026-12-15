@@ -139,7 +139,7 @@ class AdminAccessTest extends TestCase
         $this->put("/companies/$id", $company)->assertRedirect('/companies');
         $this->assertDatabaseHas('companies', $company);
         $this->delete("/companies/$id")->assertRedirect('/companies');
-        $this->assertDatabaseMissing('companies', ['id' => $id]);
+        $this->assertSoftDeleted('companies', ['id' => $id]);
     }
 
     public function test_saved_permissions_restrict_reads_and_writes(): void

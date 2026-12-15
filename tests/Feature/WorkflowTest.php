@@ -188,7 +188,10 @@ class WorkflowTest extends TestCase
         $this->actingAs($outsider)->get('/submissions')->assertDontSee('Private report');
         $this->post("/submissions/$report->id/review", ['status' => 'approved'])->assertForbidden();
         $this->actingAs($intern)->delete('/documents/1')->assertRedirect();
-        Storage::disk('local')->assertMissing($doc->path);
+        // Deleting is a soft delete: the file is kept so an administrator can restore the document.
+        $this->assertSoftDeleted($doc);
+        Storage::disk('local')->assertExists($doc->path);
+        $this->get("/documents/$doc->id")->assertNotFound();
     }
 
     public function test_excel_csv_and_invalid_files(): void

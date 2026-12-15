@@ -122,7 +122,7 @@ class InternshipLifecycle
             }
             $r->update(['completed_at' => now(), 'status' => 'completed', 'verified_at' => now(), 'verified_by' => $actor->id]);
             SupervisorAssignment::where('registration_id', $r->id)->whereNull('ended_at')->update(['ended_at' => now()]);
-            $certificate = Certificate::create(['registration_id' => $r->id, 'serial' => Str::uuid()->toString(), 'details' => [
+            $certificate = Certificate::create(['registration_id' => $r->id, 'serial' => Str::uuid()->toString(), 'issued_by' => $actor->id, 'details' => [
                 'intern' => $r->intern->name, 'supervisor' => $r->supervisor->name, 'program' => $r->program->title,
                 'company' => $r->program->company->name, 'grade' => $r->evaluation->grade, 'cohort' => $r->cohort?->label,
                 'hours' => round($r->attendance->sum('hours'), 2),

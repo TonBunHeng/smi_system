@@ -83,12 +83,9 @@ class CompanyController extends Controller
         if ($company->programs()->exists()) {
             return back()->withErrors(['company' => __('This company has internship programs. Delete them first, or mark the company inactive.')]);
         }
-        if ($company->logo) {
-            Storage::disk('public')->delete($company->logo);
-        }
-        $company->delete();
+        $company->delete(); // soft delete: the logo is kept so the company can be restored
 
-        return redirect()->route('companies.index')->with('success', 'Company deleted.');
+        return redirect()->route('companies.index')->with('success', __('Company deleted.'));
     }
 
     private function validated(Request $r): array

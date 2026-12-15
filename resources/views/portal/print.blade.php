@@ -1,8 +1,19 @@
 @extends('layouts.app')
-@section('title',__('Certificate'))
+@use('App\Support\Khmer')
+@section('title', __('Certificate'))
+@section('page-head')
+<x-page-header :title="__('Certificate')" :subtitle="$details['intern'].' · '.$details['program']">
+  <x-slot:actions>
+    <a class="iis-btn iis-btn-secondary" href="{{ $certificate->verifyUrl() }}" target="_blank" rel="noopener">{{ __('Public verification page') }}</a>
+    @if($certificate->isValid())<button type="button" class="iis-btn" onclick="window.print()"><x-icon name="file" :size="16"/> {{ __('Print or save PDF') }}</button>@endif
+  </x-slot:actions>
+</x-page-header>
+@endsection
 @section('content')
-<button class="btn-blue mb-3 d-print-none" onclick="window.print()">{{ __('Print or save PDF') }}</button>
-<article class="certificate">
+@unless($certificate->isValid())
+  <div class="iis-alert iis-alert-danger" role="alert">{{ __('This certificate was revoked on :date.', ['date' => Khmer::date($certificate->revoked_at)]) }} {{ $certificate->revoked_reason }}</div>
+@endunless
+<article class="certificate @unless($certificate->isValid()) revoked @endunless">
   <x-icon name="cap" :size="58"/>
   <p>{{ \App\Models\Setting::get('system_name') }}</p>
   <h2>{{ __('Certificate of internship completion') }}</h2>
@@ -11,7 +22,10 @@
   <strong>{{ $details['program'] }} · {{ $details['company'] }}</strong>
   <p>{{ __('Grade') }} · {{ $details['grade'] }}/100 &nbsp; {{ __('Hours') }} · {{ $details['hours'] }}</p>
   <p>{{ __('Supervisor') }} · {{ $details['supervisor'] }}</p>
-  <footer>{{ $certificate->created_at->timezone(config('iis.timezone'))->format('d/m/Y') }} · {{ $certificate->serial }}</footer>
+  <footer>
+    <div class="certificate-qr" aria-hidden="true">{!! $qr !!}</div>
+    <div>{{ $certificate->created_at->timezone(config('iis.timezone'))->format(config('iis.date_format')) }}<br>{{ __('Serial') }} {{ $certificate->serial }}<br><small>{{ __('Verify at :url', ['url' => route('certificates.verify')]) }}</small></div>
+  </footer>
 </article>
 @endsection
-@push('scripts')<style>@page {size:landscape;margin:10mm}</style>@endpush
+@push('scripts')<style>@page {size: landscape; margin: 10mm}</style>@endpush

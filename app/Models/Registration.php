@@ -4,9 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Registration extends Model
 {
+    use SoftDeletes;
+
     /** Every lifecycle status, in workflow order. */
     public const STATUSES = ['pending', 'under_review', 'approved', 'rejected', 'assigned', 'in_progress', 'completed', 'cancelled'];
 
@@ -76,19 +79,20 @@ class Registration extends Model
         return $this->hasMany(SupervisorAssignment::class)->latest('assigned_at')->latest('id');
     }
 
+    // Historical records still show people, programs and companies that were removed later.
     public function program()
     {
-        return $this->belongsTo(Program::class);
+        return $this->belongsTo(Program::class)->withTrashed();
     }
 
     public function intern()
     {
-        return $this->belongsTo(User::class, 'intern_id');
+        return $this->belongsTo(User::class, 'intern_id')->withTrashed();
     }
 
     public function supervisor()
     {
-        return $this->belongsTo(User::class, 'supervisor_id');
+        return $this->belongsTo(User::class, 'supervisor_id')->withTrashed();
     }
 
     public function cohort()

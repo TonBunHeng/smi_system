@@ -11,6 +11,7 @@ use App\Models\SupervisorAssignment;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -128,14 +129,14 @@ class UserController extends Controller
         if ($placed || SupervisorAssignment::where('supervisor_id', $user->id)->exists()) {
             return back()->withErrors(['user' => __('This assignment is in use.')]);
         }
-        if ($user->avatar) {
-            Storage::disk('public')->delete($user->avatar);
-        }
-        if ($user->cv_path) {
-            Storage::disk('local')->delete($user->cv_path);
-        }
-        $user->tokens()->delete();
-        $user->delete();
+        // The account is soft-deleted so the Super Admin can restore it; its files are kept until it is purged.
+        DB::transaction(function () use ($user) {
+            Registration::where('intern_id', $user->id)->whereIn('status', Registration::OPEN)->update([
+                'status' => 'cancelled', 'cancelled_at' => now(), 'cancelled_by' => auth()->id(), 'cancelled_reason' => __('Account deleted'),
+            ]);
+            $user->tokens()->delete();
+            $user->delete();
+        });
 
         return redirect()->route('users.index', ['role' => $user->role])->with('success', __('User deleted.'));
     }

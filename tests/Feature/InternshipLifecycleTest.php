@@ -166,7 +166,7 @@ class InternshipLifecycleTest extends TestCase
 
         $empty = Program::create(['company_id' => $company->id, 'title' => 'Unused', 'slots' => 1, 'start_date' => today(), 'end_date' => today()->addMonth(), 'status' => 'draft']);
         $this->delete("/programs/$empty->id")->assertRedirect();
-        $this->assertModelMissing($empty);
+        $this->assertSoftDeleted($empty);
     }
 
     public function test_people_only_see_their_own_placements(): void

@@ -5,13 +5,14 @@ namespace App\Models;
 use App\Enums\Role;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
-    use HasApiTokens, Notifiable;
+    use HasApiTokens, Notifiable, SoftDeletes;
 
     protected $fillable = ['name', 'avatar', 'email', 'password', 'phone', 'role', 'status', 'last_login_at', 'student_id', 'birth_date', 'location', 'major', 'cv_path', 'cv_name', 'department_id', 'major_id', 'cohort_id'];
 
