@@ -35,7 +35,7 @@ class StudentWorkflow
             if (! $program->available() || $program->registrations()->where('intern_id', $user->id)->exists()) {
                 throw ValidationException::withMessages(['program' => __('Application unavailable or already sent.')]);
             }
-            Registration::create(['intern_id' => $user->id, 'program_id' => $program->id, 'status' => 'pending', 'applied_at' => today('Asia/Phnom_Penh')]);
+            Registration::create(['intern_id' => $user->id, 'program_id' => $program->id, 'status' => 'pending', 'applied_at' => today(config('iis.timezone'))]);
             AppNotification::notify('registration', mb_substr($user->name.' · '.$program->title, 0, 180));
         });
     }
@@ -62,7 +62,7 @@ class StudentWorkflow
                 'intern_id' => $user->id, 'type' => $data['type'], 'week_number' => $week, 'notes' => $data['notes'] ?? null,
                 'company_id' => $placement->program->company_id,
                 'title' => $weekly ? __('Weekly report').' '.$week : __('Final report'),
-                'period_start' => $weekly ? now('Asia/Phnom_Penh')->startOfWeek() : null, 'period_end' => $weekly ? now('Asia/Phnom_Penh')->endOfWeek() : null,
+                'period_start' => $weekly ? now(config('iis.timezone'))->startOfWeek() : null, 'period_end' => $weekly ? now(config('iis.timezone'))->endOfWeek() : null,
                 'status' => $data['submit'] ? 'pending' : 'draft', 'submitted_at' => $data['submit'] ? now() : null,
             ]);
             if ($data['submit']) {

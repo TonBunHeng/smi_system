@@ -28,7 +28,7 @@ class DashboardController extends Controller
         $deps = Registration::join('programs', 'programs.id', '=', 'registrations.program_id')
             ->selectRaw('programs.department as dep, count(*) as c')->groupBy('programs.department')->orderByDesc('c')->get();
         $total = max(1, $deps->sum('c'));
-        $today = today('Asia/Phnom_Penh');
+        $today = today(config('iis.timezone'));
         $palette = ['#0088ff', '#47ff93', '#ff8800', '#a855f7', '#ec4899'];
         $depts = $deps->values()->map(fn ($d, $i) => ['name' => $d->dep ?: 'Other', 'pct' => (int) round($d->c / $total * 100), 'color' => $palette[$i % 5]]);
 

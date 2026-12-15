@@ -20,8 +20,8 @@ class InternApiController extends Controller
 {
     private function meeting(Meeting $m): array
     {
-        $start = $m->starts_at->timezone('Asia/Phnom_Penh');
-        $end = $m->ends_at?->timezone('Asia/Phnom_Penh');
+        $start = $m->starts_at->timezone(config('iis.timezone'));
+        $end = $m->ends_at?->timezone(config('iis.timezone'));
 
         return ['kind' => $m->kind, 'id' => $m->id, 'title' => $m->title, 'topic' => $m->topic, 'day' => (string) $start->day,
             'month' => Khmer::MONTHS[$start->month], 'year' => (string) $start->year,
@@ -172,7 +172,7 @@ class InternApiController extends Controller
 
         return response()->json(['evaluation' => $ev ? ['grade' => $ev->grade, 'notes' => $ev->notes, 'technical' => $ev->technical, 'professionalism' => $ev->professionalism, 'communication' => $ev->communication] : null,
             'overall_label' => $label,
-            'meetings' => Meeting::where('intern_id', $u->id)->where('starts_at', '>=', now('Asia/Phnom_Penh')->startOfDay()->utc())->orderBy('starts_at')->limit(5)->get()->map(fn ($m) => $this->meeting($m))]);
+            'meetings' => Meeting::where('intern_id', $u->id)->where('starts_at', '>=', now(config('iis.timezone'))->startOfDay()->utc())->orderBy('starts_at')->limit(5)->get()->map(fn ($m) => $this->meeting($m))]);
     }
 
     public function notifications(Request $r): JsonResponse

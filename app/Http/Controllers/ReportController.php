@@ -16,7 +16,7 @@ class ReportController extends Controller
         $period = $r->query('period', 'month');
         $q = Report::with(['intern', 'company'])->where('status', '!=', 'draft')->latest('submitted_at');
         // submitted_at is stored in UTC; the periods follow Cambodian calendar months.
-        $now = now('Asia/Phnom_Penh');
+        $now = now(config('iis.timezone'));
         $range = fn ($start, $end) => $q->whereBetween('submitted_at', [$start->utc(), $end->utc()]);
         match ($period) {
             'month' => $range($now->copy()->startOfMonth(), $now->copy()->endOfMonth()),
@@ -57,7 +57,7 @@ class ReportController extends Controller
             fputcsv($f, ['Title', 'Intern', 'Company', 'Status', 'Submitted'], ',', '"', '');
             $asText = static fn ($value) => preg_match('/^[\s]*[=+@-]/u', (string) $value) ? "'".$value : $value;
             foreach ($rows as $r) {
-                fputcsv($f, [$asText($r->title), $asText($r->intern?->name), $asText($r->company?->name), $r->status, $r->submitted_at?->timezone('Asia/Phnom_Penh')->format('Y-m-d H:i')], ',', '"', '');
+                fputcsv($f, [$asText($r->title), $asText($r->intern?->name), $asText($r->company?->name), $r->status, $r->submitted_at?->timezone(config('iis.timezone'))->format('Y-m-d H:i')], ',', '"', '');
             }
             fclose($f);
         }, 'reports-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

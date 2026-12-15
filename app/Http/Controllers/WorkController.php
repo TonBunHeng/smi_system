@@ -19,11 +19,11 @@ class WorkController extends Controller
     public function calendar(Request $request)
     {
         $request->validate(['month' => 'nullable|date_format:Y-m']);
-        $month = Carbon::parse(($request->month ?: now('Asia/Phnom_Penh')->format('Y-m')).'-01', 'Asia/Phnom_Penh');
+        $month = Carbon::parse(($request->month ?: now(config('iis.timezone'))->format('Y-m')).'-01', config('iis.timezone'));
         $placements = $this->placements($request);
         $events = Meeting::whereIn('registration_id', $placements->modelKeys())->with('registration.intern')
             ->where('starts_at', '>=', $month->copy()->utc())->where('starts_at', '<', $month->copy()->addMonth()->utc())->orderBy('starts_at')->get();
-        $days = $events->groupBy(fn ($e) => $e->starts_at->copy()->timezone('Asia/Phnom_Penh')->day);
+        $days = $events->groupBy(fn ($e) => $e->starts_at->copy()->timezone(config('iis.timezone'))->day);
         $deadlines = $placements->filter(fn ($p) => str_starts_with($p->program->end_date, $month->format('Y-m')))
             ->unique('program_id')->groupBy(fn ($p) => Carbon::parse($p->program->end_date)->day);
 
@@ -38,12 +38,12 @@ class WorkController extends Controller
         $p = Registration::findOrFail($data['registration_id']);
         $p->authorizeAccess($request->user(), true);
         foreach (['starts_at', 'ends_at'] as $key) {
-            $data[$key] = empty($data[$key]) ? null : Carbon::parse($data[$key], 'Asia/Phnom_Penh')->utc();
+            $data[$key] = empty($data[$key]) ? null : Carbon::parse($data[$key], config('iis.timezone'))->utc();
         }
         $event = Meeting::create($data + ['intern_id' => $p->intern_id, 'supervisor_id' => $p->supervisor_id]);
-        AppNotification::notifyUser($p->intern_id, 'info', $event->title, $event->starts_at->timezone('Asia/Phnom_Penh')->format('Y-m-d H:i'));
+        AppNotification::notifyUser($p->intern_id, 'info', $event->title, $event->starts_at->timezone(config('iis.timezone'))->format('Y-m-d H:i'));
 
-        return redirect()->route('calendar.index', ['month' => $data['starts_at']->timezone('Asia/Phnom_Penh')->format('Y-m')])->with('success', __('Saved.'));
+        return redirect()->route('calendar.index', ['month' => $data['starts_at']->timezone(config('iis.timezone'))->format('Y-m')])->with('success', __('Saved.'));
     }
 
     public function cancel(Request $request, Meeting $meeting)
@@ -69,7 +69,7 @@ class WorkController extends Controller
             array_fill_keys(['technical', 'professionalism', 'communication'], 'required|numeric|between:0,5|decimal:0,1'));
         $p = Registration::findOrFail($data['registration_id']);
         $p->authorizeAccess($request->user(), true);
-        Evaluation::create($data + ['intern_id' => $p->intern_id, 'supervisor_id' => $request->user()->id, 'evaluated_at' => today('Asia/Phnom_Penh')]);
+        Evaluation::create($data + ['intern_id' => $p->intern_id, 'supervisor_id' => $request->user()->id, 'evaluated_at' => today(config('iis.timezone'))]);
         AppNotification::notifyUser($p->intern_id, 'report', __('Evaluation posted'));
 
         return back()->with('success', __('Saved.'));

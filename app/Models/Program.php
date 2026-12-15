@@ -21,7 +21,7 @@ class Program extends Model
 
     public function scopeAcceptingApplications(Builder $query): Builder
     {
-        return $query->where('status', 'open')->where('end_date', '>=', now('Asia/Phnom_Penh')->toDateString())
+        return $query->where('status', 'open')->where('end_date', '>=', now(config('iis.timezone'))->toDateString())
             ->whereHas('company', fn ($q) => $q->where('status', 'active'))
             ->where('slots', '>', Registration::selectRaw('count(*)')->whereColumn('program_id', 'programs.id')->where('status', 'approved'));
     }

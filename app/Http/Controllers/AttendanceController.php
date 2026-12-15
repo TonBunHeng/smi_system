@@ -61,7 +61,7 @@ class AttendanceController extends Controller
         $row = DB::transaction(function () use ($placement, $action, $method, $request) {
             $p = Registration::lockForUpdate()->findOrFail($placement->id);
             $p->authorizeAccess($request->user(), true);
-            $day = now('Asia/Phnom_Penh')->toDateString();
+            $day = now(config('iis.timezone'))->toDateString();
             $open = $p->attendance()->whereNull('checked_out')->first();
             if ($action === 'out' && $open) {
                 $open->update(['checked_out' => now()]);

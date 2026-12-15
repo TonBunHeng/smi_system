@@ -11,7 +11,7 @@ Artisan::command('internships:remind', function () {
     if (! Setting::enabled('notify_deadline')) {
         return;
     }
-    $today = now('Asia/Phnom_Penh')->startOfDay();
+    $today = now(config('iis.timezone'))->startOfDay();
     $send = function ($user, $key, $title) {
         AppNotification::firstOrCreate(['key' => $key], ['user_id' => $user, 'type' => 'urgent', 'title' => mb_substr($title, 0, 180)]);
     };
@@ -21,7 +21,7 @@ Artisan::command('internships:remind', function () {
         });
     Meeting::where('kind', 'deadline')->whereBetween('starts_at', [now(), now()->addDay()])
         ->whereHas('registration', fn ($q) => $q->where('status', 'approved'))->each(function ($e) use ($send) {
-            $send($e->intern_id, 'due:'.$e->id, $e->title.' · '.$e->starts_at->timezone('Asia/Phnom_Penh')->format('Y-m-d H:i'));
+            $send($e->intern_id, 'due:'.$e->id, $e->title.' · '.$e->starts_at->timezone(config('iis.timezone'))->format('Y-m-d H:i'));
         });
 })->purpose('Notify interns of program and report deadlines');
 Schedule::command('internships:remind')->hourly();

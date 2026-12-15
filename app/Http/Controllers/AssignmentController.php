@@ -77,7 +77,7 @@ class AssignmentController extends Controller
             if ($record->status !== 'approved' && ! $program->available()) {
                 throw ValidationException::withMessages(['program_id' => __('Program unavailable or full.')]);
             }
-            $record->fill($data + ['status' => 'approved', 'applied_at' => $record->applied_at ?? today('Asia/Phnom_Penh')])->save();
+            $record->fill($data + ['status' => 'approved', 'applied_at' => $record->applied_at ?? today(config('iis.timezone'))])->save();
             foreach ([$record->intern_id, $record->supervisor_id] as $id) {
                 AppNotification::notifyUser($id, 'registration', __('Assignment updated').' · '.$program->title);
             }

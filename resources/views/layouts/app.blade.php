@@ -80,7 +80,7 @@
   <header class="topbar">
     <button type="button" class="nav-toggle" data-bs-toggle="offcanvas" data-bs-target="#navigation" aria-controls="navigation" aria-label="{{ __('Menu') }}"><x-icon name="menu" :size="24"/></button>
     <h1>@yield('title', $name)</h1>
-    <div class="today"><x-icon name="calendar-check" :size="17"/> {{ \App\Support\Khmer::date(now('Asia/Phnom_Penh')) }}</div>
+    <div class="today"><x-icon name="calendar-check" :size="17"/> {{ \App\Support\Khmer::date(now(config('iis.timezone'))) }}</div>
     <a class="alerts" href="{{ route($alertsRoute) }}" aria-label="{{ __('Notifications') }} ({{ $unreadCount }})">
       <x-icon name="bell" :size="21"/>@if($unreadCount)<i></i>@endif
     </a>

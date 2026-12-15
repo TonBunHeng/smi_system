@@ -17,7 +17,7 @@ class ProgramController extends Controller
 
         return view('programs.index', [
             'stats' => ['open' => Program::where('status', 'open')->count(), 'closed' => Program::where('status', 'closed')->count(), 'draft' => Program::where('status', 'draft')->count(),
-                'soon' => Program::where('status', 'open')->whereBetween('end_date', [today('Asia/Phnom_Penh')->toDateString(), today('Asia/Phnom_Penh')->addDays(7)->toDateString()])->count()],
+                'soon' => Program::where('status', 'open')->whereBetween('end_date', [today(config('iis.timezone'))->toDateString(), today(config('iis.timezone'))->addDays(7)->toDateString()])->count()],
             'programs' => Program::with('company')->withCount('registrations')
                 ->when($q->isNotEmpty(), fn ($x) => $x->where('title', 'like', "%{$q}%"))
                 ->when($status->isNotEmpty(), fn ($x) => $x->where('status', $status))

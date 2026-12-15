@@ -11,7 +11,7 @@
   <strong>{{ $details['program'] }} · {{ $details['company'] }}</strong>
   <p>{{ __('Grade') }} · {{ $details['grade'] }}/100 &nbsp; {{ __('Hours') }} · {{ $details['hours'] }}</p>
   <p>{{ __('Supervisor') }} · {{ $details['supervisor'] }}</p>
-  <footer>{{ $certificate->created_at->timezone('Asia/Phnom_Penh')->format('d/m/Y') }} · {{ $certificate->serial }}</footer>
+  <footer>{{ $certificate->created_at->timezone(config('iis.timezone'))->format('d/m/Y') }} · {{ $certificate->serial }}</footer>
 </article>
 @endsection
 @push('scripts')<style>@page {size:landscape;margin:10mm}</style>@endpush

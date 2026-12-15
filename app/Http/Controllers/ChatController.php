@@ -41,7 +41,7 @@ class ChatController extends Controller
         $rows = $after ? $query->where('id', '>', $after)->orderBy('id')->limit(100)->get() : $query->latest('id')->limit(100)->get()->reverse()->values();
 
         return response()->json(['items' => $rows->map(fn ($m) => ['id' => $m->id, 'mine' => $m->from_user_id === $me->id, 'body' => $m->body,
-            'time' => $m->created_at->timezone('Asia/Phnom_Penh')->format('d M H:i')])])->header('Cache-Control', 'private, no-store');
+            'time' => $m->created_at->timezone(config('iis.timezone'))->format('d M H:i')])])->header('Cache-Control', 'private, no-store');
     }
 
     public function send(Request $request)

@@ -20,7 +20,7 @@
 @forelse($history as $row)
   <div class="ledger">
     <div><strong>{{ $row->registration->label }}</strong><p class="muted">{{ $row->work_date }} · {{ __($row->method) }}</p></div>
-    <div>{{ $row->checked_in->timezone('Asia/Phnom_Penh')->format('H:i') }} — {{ $row->checked_out?->timezone('Asia/Phnom_Penh')->format('H:i') ?? '…' }}</div>
+    <div>{{ $row->checked_in->timezone(config('iis.timezone'))->format('H:i') }} — {{ $row->checked_out?->timezone(config('iis.timezone'))->format('H:i') ?? '…' }}</div>
     <span class="pill pill-active">{{ $row->checked_out?$row->hours.' '.__('hours'):__('Checked in') }}</span>
   </div>
 @empty <p class="muted">{{ __('No data.') }}</p> @endforelse
