@@ -6,7 +6,7 @@ Laravel 12 web app and Sanctum student API for managing internship applications,
 
 ## Local setup
 
-Use Composer and PHP 8.3–8.6 with the PDO driver for your database, DOM, Fileinfo, mbstring, XMLReader, XMLWriter and ZIP. The locked OpenSpout version requires PHP 8.3 or later. Bootstrap, Work Sans and Noto Sans Khmer are bundled under `public/lib`. Blade pages load styles directly from `public/css`.
+Use Composer and PHP 8.3–8.6 with the PDO driver for your database, DOM, Fileinfo, mbstring, XMLReader, XMLWriter and ZIP. The locked OpenSpout version requires PHP 8.3 or later. Bootstrap, Inter and Noto Sans Khmer are bundled under `public/lib`. Blade pages load Bootstrap and `public/css/iis.css` directly; there is no front-end build step.
 
 For a **new development installation**, run these commands in the project folder.
 
