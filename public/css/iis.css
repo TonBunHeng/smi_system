@@ -402,3 +402,6 @@ a.iis-account-text:hover strong { text-decoration: underline; }
 .iis-logo { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--iis-border); border-radius: var(--iis-radius); background: #fff; color: var(--iis-navy); font-weight: 700; object-fit: contain; }
 .iis-logo-lg { width: 64px; height: 64px; font-size: 24px; }
 .iis-filter-note { margin: 0; padding: 10px 16px; border-bottom: 1px solid var(--iis-border); background: var(--iis-info-bg); font-size: 13px; }
+.iis-matrix th.center, .iis-matrix td.center { text-align: center; width: 12%; }
+.iis-matrix tbody th { font-weight: 500; color: var(--iis-text); }
+.iis-checkbox { width: 18px; height: 18px; accent-color: var(--iis-teal); vertical-align: middle; cursor: pointer; }

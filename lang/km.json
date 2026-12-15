@@ -1035,5 +1035,12 @@
     "Registration approved: :name": "បានអនុម័តការចុះឈ្មោះ៖ :name",
     "Registration rejected: :name": "បានបដិសេធការចុះឈ្មោះ៖ :name",
     "Registration status": "ស្ថានភាពការចុះឈ្មោះ",
-    "Reject the registration of :name? They will not be able to sign in.": "បដិសេធការចុះឈ្មោះរបស់ :name? អ្នកនេះនឹងមិនអាចចូលប្រើប្រព័ន្ធបានទេ។"
+    "Reject the registration of :name? They will not be able to sign in.": "បដិសេធការចុះឈ្មោះរបស់ :name? អ្នកនេះនឹងមិនអាចចូលប្រើប្រព័ន្ធបានទេ។",
+    ":count of :total modules are visible to this role.": "តួនាទីនេះអាចមើលឃើញ :count ក្នុងចំណោម :total ម៉ូឌុល។",
+    "Choose what each role can see and change. Super Admins always have every permission.": "ជ្រើសរើសអ្វីដែលតួនាទីនីមួយៗអាចមើល និងកែប្រែបាន។ អ្នកគ្រប់គ្រងជាន់ខ្ពស់មានសិទ្ធិទាំងអស់ជានិច្ច។",
+    "Create, edit and delete include view.": "សិទ្ធិបង្កើត កែសម្រួល និងលុប រួមបញ្ចូលសិទ្ធិមើលផងដែរ។",
+    "Permissions for :role": "សិទ្ធិសម្រាប់ :role",
+    "Permissions saved for :role.": "បានរក្សាទុកសិទ្ធិសម្រាប់ :role។",
+    "Save permissions": "រក្សាទុកសិទ្ធិ",
+    "These are the default permissions; saving stores them for this role.": "ទាំងនេះជាសិទ្ធិលំនាំដើម។ ការរក្សាទុកនឹងកត់ត្រាវាសម្រាប់តួនាទីនេះ។"
 }

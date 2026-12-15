@@ -165,6 +165,17 @@ class AdminAccessTest extends TestCase
         $this->get('/portal/register')->assertOk()->assertSee('<h2>'.__('Student registration').'</h2>', false);
     }
 
+    public function test_permission_actions_include_view(): void
+    {
+        $this->actingAs(User::where('role', 'super_admin')->firstOrFail());
+        $this->get('/permissions?role=intern')->assertOk()->assertSee('perm[reports][edit]', false);
+        $this->post('/permissions', ['role' => 'intern', 'perm' => ['reports' => ['edit' => 1], 'documents' => ['view' => 1]]])
+            ->assertRedirect('/permissions?role=intern');
+        $this->assertDatabaseHas('role_permissions', ['role' => 'intern', 'module' => 'reports', 'can_view' => true, 'can_edit' => true, 'can_create' => false]);
+        $this->assertDatabaseHas('role_permissions', ['role' => 'intern', 'module' => 'documents', 'can_view' => true, 'can_create' => false]);
+        $this->assertDatabaseHas('role_permissions', ['role' => 'intern', 'module' => 'attendance', 'can_view' => false]);
+    }
+
     public function test_registration_requests_are_listed_and_decided_once(): void
     {
         $this->actingAs(User::where('role', 'admin')->firstOrFail());
