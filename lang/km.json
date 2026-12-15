@@ -1063,5 +1063,18 @@
     "You do not have permission to add :type.": "អ្នកមិនមានសិទ្ធិបន្ថែម :type ទេ។",
     "… and :count more problems.": "… និងបញ្ហា :count ទៀត។",
     ":count student imported. Approve the account under Student Registrations.|:count students imported. Approve the accounts under Student Registrations.": "បាននាំចូលនិស្សិត :count នាក់។ សូមអនុម័តគណនីនៅក្នុង «ការចុះឈ្មោះនិស្សិត»។",
-    ":count company imported with the status awaiting approval.|:count companies imported with the status awaiting approval.": "បាននាំចូលក្រុមហ៊ុន :count ដោយមានស្ថានភាពរង់ចាំការអនុម័ត។"
+    ":count company imported with the status awaiting approval.|:count companies imported with the status awaiting approval.": "បាននាំចូលក្រុមហ៊ុន :count ដោយមានស្ថានភាពរង់ចាំការអនុម័ត។",
+    ":count program open|:count programs open": "មានកម្មវិធីកំពុងបើក :count",
+    ":left of :slots": ":left ក្នុងចំណោម :slots",
+    "All schedules": "គ្រប់ប្រភេទការងារ",
+    "Application sent to :company. Follow it under My Applications.": "បានផ្ញើពាក្យស្នើសុំទៅ :company។ តាមដានវានៅក្នុង «ពាក្យស្នើសុំរបស់ខ្ញុំ»។",
+    "Applications close in :count day|Applications close in :count days": "បិទទទួលពាក្យក្នុងរយៈពេល :count ថ្ងៃទៀត",
+    "Applications close today": "បិទទទួលពាក្យថ្ងៃនេះ",
+    "Apply to :program at :company? You cannot apply to the same program twice.": "ដាក់ពាក្យសម្រាប់ :program នៅ :company? អ្នកមិនអាចដាក់ពាក្យកម្មវិធីដដែលពីរដងបានទេ។",
+    "New programs appear here when they open.": "កម្មវិធីថ្មីនឹងបង្ហាញនៅទីនេះ នៅពេលវាបើក។",
+    "No open programs": "គ្មានកម្មវិធីកំពុងបើក",
+    "Program, company or department": "កម្មវិធី ក្រុមហ៊ុន ឬដេប៉ាតឺម៉ង់",
+    "Programs open for applications. Each program accepts applications until its end date.": "កម្មវិធីដែលកំពុងទទួលពាក្យស្នើសុំ។ កម្មវិធីនីមួយៗទទួលពាក្យរហូតដល់ថ្ងៃបញ្ចប់របស់វា។",
+    "Try other filters.": "សូមសាកល្បងតម្រងផ្សេងទៀត។",
+    "You are already placed with :company (:program).": "អ្នកត្រូវបានចាត់តាំងនៅ :company (:program) រួចហើយ។"
 }

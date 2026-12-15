@@ -118,11 +118,26 @@ class AssignmentController extends Controller
         return redirect()->route('placements.show', $placement)->with('success', __('Placement cancelled. Its records are kept.'));
     }
 
+    /** Open programs a student can apply to, with their own application status. */
     public function programs(Request $request)
     {
+        $q = trim((string) $request->query('q', ''));
+        $type = in_array($request->query('type'), ['full_time', 'part_time'], true) ? $request->query('type') : null;
+        $open = fn () => Program::acceptingApplications();
+
         return view('portal.programs', [
-            'programs' => Program::with('company')->acceptingApplications()->latest()->get(),
-            'applications' => Registration::where('intern_id', $request->user()->id)->with('program.company')->latest('id')->get()->keyBy('program_id'),
+            'programs' => $open()->with('company')
+                ->withCount(['registrations as taken_count' => fn ($x) => $x->whereIn('status', Registration::ACTIVE)])
+                ->when($q !== '', fn ($x) => $x->where(fn ($w) => $w->where('title', 'like', "%{$q}%")->orWhere('department', 'like', "%{$q}%")
+                    ->orWhereHas('company', fn ($c) => $c->where('name', 'like', "%{$q}%")->orWhere('industry', 'like', "%{$q}%"))))
+                ->when($type, fn ($x) => $x->where('employment_type', $type))
+                ->when($request->filled('department'), fn ($x) => $x->where('department', $request->query('department')))
+                ->orderBy('end_date')->orderBy('title')->get(),
+            'departments' => $open()->whereNotNull('department')->distinct()->orderBy('department')->pluck('department'),
+            'applications' => Registration::where('intern_id', $request->user()->id)->get(['id', 'program_id', 'status'])->keyBy('program_id'),
+            'current' => Registration::where('intern_id', $request->user()->id)->active()->with('program.company')->first(),
+            'canApply' => $request->user()->hasPermission('registrations', 'create'),
+            'today' => today(config('iis.timezone')),
         ]);
     }
 
@@ -130,6 +145,6 @@ class AssignmentController extends Controller
     {
         app(StudentWorkflow::class)->apply($request->user(), $program);
 
-        return back()->with('success', __('Application sent.'));
+        return back()->with('success', __('Application sent to :company. Follow it under My Applications.', ['company' => $program->company?->name]));
     }
 }

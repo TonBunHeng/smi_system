@@ -67,6 +67,20 @@ class WorkflowTest extends TestCase
         $this->assertAuthenticatedAs($student);
     }
 
+    public function test_students_find_open_programs_and_see_their_application(): void
+    {
+        $student = User::create(['name' => 'Finder', 'email' => 'finder@example.com', 'password' => 'secret123', 'role' => 'intern', 'status' => 'active']);
+        $this->actingAs($student)->get('/opportunities')->assertOk()
+            ->assertSee('Frontend Developer Intern')->assertSee('action="'.route('opportunities.apply', 1).'"', false);
+        $this->get('/opportunities?q=nothing-matches')->assertOk()->assertDontSee('Frontend Developer Intern')->assertSee(__('No open programs'));
+        $this->get('/opportunities?type=part_time')->assertOk()->assertDontSee('Frontend Developer Intern');
+
+        $this->post('/opportunities/1')->assertRedirect()->assertSessionHasNoErrors();
+        $this->get('/opportunities')->assertOk()->assertSee('Frontend Developer Intern')
+            ->assertDontSee('action="'.route('opportunities.apply', 1).'"', false)->assertSee(__('Pending'));
+        $this->post('/opportunities/1')->assertSessionHasErrors('program');
+    }
+
     public function test_application_approval_and_assignment_respect_program_capacity(): void
     {
         $intern = $this->another('intern');
