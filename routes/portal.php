@@ -70,7 +70,7 @@ Route::middleware(['auth', 'active.role:admin,supervisor,intern'])->group(functi
         Route::get('portal', [AssignmentController::class, 'index'])->name('portal.index');
         Route::get('submissions', [PortalReportController::class, 'index'])->middleware('permission:reports,view')->name('submissions.index');
         Route::post('submissions/{report}/review', [PortalReportController::class, 'review'])->middleware(['active.role:supervisor', 'permission:reports,edit'])->name('submissions.review');
-        Route::get('inbox',[WorkController::class, 'inbox'])->name('inbox.index');
-        Route::post('inbox/read',[WorkController::class, 'read'])->name('inbox.read');
+        Route::get('inbox', [WorkController::class, 'inbox'])->name('inbox.index');
+        Route::post('inbox/read', [WorkController::class, 'read'])->name('inbox.read');
     });
 });

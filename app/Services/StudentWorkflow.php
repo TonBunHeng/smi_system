@@ -78,7 +78,7 @@ class StudentWorkflow
         $title = mb_substr($report->intern->name.' · '.$report->title, 0, 180);
         AppNotification::notify('report', $title);
         if ($supervisor = $report->registration?->supervisor_id) {
-            AppNotification::notifyUser($supervisor,'info',$title);
+            AppNotification::notifyUser($supervisor, 'info', $title);
         }
     }
 }

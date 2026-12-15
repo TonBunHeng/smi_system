@@ -1,18 +1,28 @@
 <?php
+
 namespace App\Http\Controllers;
-use App\Models\{Company,Program,Registration,User};
+
+use App\Models\Company;
+use App\Models\Program;
+use App\Models\Registration;
+use App\Models\Report;
+use App\Models\User;
 use App\Support\Khmer;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View|\Illuminate\Http\RedirectResponse
+    public function index(): View|RedirectResponse
     {
-        if (auth()->user()->role !== 'admin') return redirect()->route('portal.index');
+        if (auth()->user()->role !== 'admin') {
+            return redirect()->route('portal.index');
+        }
         $chart = collect(range(6, 0))->map(function ($i) {
             $m = now()->startOfMonth()->subMonths($i);
-            return ['label' => (app()->getLocale()==='en'?$m->format('M'):Khmer::MONTHS[$m->month]),
-                    'value' => Registration::whereYear('created_at', $m->year)->whereMonth('created_at', $m->month)->count()];
+
+            return ['label' => (app()->getLocale() === 'en' ? $m->format('M') : Khmer::MONTHS[$m->month]),
+                'value' => Registration::whereYear('created_at', $m->year)->whereMonth('created_at', $m->month)->count()];
         });
 
         $deps = Registration::join('programs', 'programs.id', '=', 'registrations.program_id')
@@ -35,7 +45,7 @@ class DashboardController extends Controller
             'later' => Program::whereBetween('end_date', [$today->copy()->addDays(8)->toDateString(), $today->copy()->addDays(30)->toDateString()])->count(),
             'newIntern' => User::where('role', 'intern')->latest()->first(),
             'newProgram' => Program::latest()->first(),
-            'reports' => \App\Models\Report::count(),
+            'reports' => Report::count(),
         ]);
     }
 }

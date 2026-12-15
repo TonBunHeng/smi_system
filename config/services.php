@@ -14,7 +14,7 @@ return [
     |
     */
 
-    'telegram' => ['token'=>env('TELEGRAM_BOT_TOKEN'),'chat'=>env('TELEGRAM_CHAT_ID')],
+    'telegram' => ['token' => env('TELEGRAM_BOT_TOKEN'), 'chat' => env('TELEGRAM_CHAT_ID')],
 
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),

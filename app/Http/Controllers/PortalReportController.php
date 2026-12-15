@@ -53,7 +53,7 @@ class PortalReportController extends Controller
                 throw ValidationException::withMessages(['report' => __('Report already reviewed or not submitted.')]);
             }
             $item->update(compact('status', 'feedback'));
-            AppNotification::notifyUser($item->intern_id, 'report', __('Report').' · '.__($status), mb_substr($feedback ?? '',0,180));
+            AppNotification::notifyUser($item->intern_id, 'report', __('Report').' · '.__($status), mb_substr($feedback ?? '', 0, 180));
         });
     }
 }

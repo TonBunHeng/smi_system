@@ -78,6 +78,6 @@ class AttendanceController extends Controller
             return response()->json($row);
         }
 
-        return redirect()->route('attendance.index')->with('success',__('Attendance recorded.'));
+        return redirect()->route('attendance.index')->with('success', __('Attendance recorded.'));
     }
 }

@@ -11,6 +11,7 @@ use App\Models\Evaluation;
 use App\Models\Registration;
 use App\Models\Report;
 use App\Models\User;
+use Database\Seeders\StarterSeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,7 +30,7 @@ class WorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected string $seeder = \Database\Seeders\StarterSeeder::class;
+    protected string $seeder = StarterSeeder::class;
 
     private function person(string $role): User
     {

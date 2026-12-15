@@ -124,6 +124,6 @@ class AssignmentController extends Controller
     {
         app(StudentWorkflow::class)->apply($request->user(), $program);
 
-        return back()->with('success',__('Application sent.'));
+        return back()->with('success', __('Application sent.'));
     }
 }

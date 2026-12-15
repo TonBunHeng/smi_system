@@ -1,10 +1,14 @@
 <?php
+
 namespace App\Http\Controllers;
-use App\Models\{AppNotification,Setting};
-use Illuminate\Http\Request;
-use Illuminate\View\View;
+
+use App\Models\Activity;
+use App\Models\AppNotification;
+use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 
 class SettingController extends Controller
 {
@@ -19,11 +23,16 @@ class SettingController extends Controller
         Setting::put('system_name', $d['system_name']);
         Setting::put('language', $d['language']);
         $r->session()->forget('language');
-        foreach (['notify_registration', 'notify_deadline', 'notify_weekly'] as $k) Setting::put($k, $r->boolean($k) ? '1' : '0');
+        foreach (['notify_registration', 'notify_deadline', 'notify_weekly'] as $k) {
+            Setting::put($k, $r->boolean($k) ? '1' : '0');
+        }
         if ($r->hasFile('logo')) {
-            if ($old = Setting::get('logo')) Storage::disk('public')->delete($old);
+            if ($old = Setting::get('logo')) {
+                Storage::disk('public')->delete($old);
+            }
             Setting::put('logo', $r->file('logo')->store('settings', 'public'));
         }
+
         return back()->with('success', 'Settings saved.');
     }
 
@@ -32,7 +41,8 @@ class SettingController extends Controller
     {
         Setting::query()->delete();
         AppNotification::whereNull('user_id')->delete();
-        \App\Models\Activity::record('reset',new Setting(['key'=>'settings']));
+        Activity::record('reset', new Setting(['key' => 'settings']));
+
         return back()->with('success', 'Settings reset.');
     }
 }

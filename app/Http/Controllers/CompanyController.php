@@ -1,10 +1,14 @@
 <?php
+
 namespace App\Http\Controllers;
-use App\Models\{Company,Registration};
-use Illuminate\Http\Request;
-use Illuminate\View\View;
+
+use App\Models\AppNotification;
+use App\Models\Company;
+use App\Models\Registration;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 
 class CompanyController extends Controller
 {
@@ -15,6 +19,7 @@ class CompanyController extends Controller
         $industries = collect(['IT', 'Finance', 'Marketing'])
             ->merge(Company::whereNotNull('industry')->distinct()->pluck('industry'))
             ->unique()->values();
+
         return view('companies.index', [
             'stats' => [
                 'total' => Company::count(),
@@ -32,9 +37,12 @@ class CompanyController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        if ($request->hasFile('logo')) $data['logo'] = $request->file('logo')->store('logos', 'public');
+        if ($request->hasFile('logo')) {
+            $data['logo'] = $request->file('logo')->store('logos', 'public');
+        }
         $c = Company::create($data);
-        \App\Models\AppNotification::notify('company', 'ក្រុមហ៊ុន ' . $c->name . ' ចូលជាដៃគូ');
+        AppNotification::notify('company', 'ក្រុមហ៊ុន '.$c->name.' ចូលជាដៃគូ');
+
         return redirect()->route('companies.index')->with('success', 'Company created.');
     }
 
@@ -44,13 +52,15 @@ class CompanyController extends Controller
         $working = $regs()->where('status', 'approved')->with(['intern', 'program'])->get();
         $completed = $regs()->where('status', 'completed')->count();
         $rejected = $regs()->where('status', 'rejected')->count();
-        $rate = ($completed + $rejected) > 0 ? round($completed / ($completed + $rejected) * 100) . '%' : '-';
+        $rate = ($completed + $rejected) > 0 ? round($completed / ($completed + $rejected) * 100).'%' : '-';
+
         return view('companies.show', compact('company', 'working', 'completed', 'rate'));
     }
 
     public function suspend(Company $company): RedirectResponse
     {
         $company->update(['status' => $company->status === 'inactive' ? 'active' : 'inactive']);
+
         return back()->with('success', 'Company status updated.');
     }
 
@@ -58,20 +68,26 @@ class CompanyController extends Controller
     {
         $data = $this->validated($request);
         if ($request->hasFile('logo')) {
-            if ($company->logo) Storage::disk('public')->delete($company->logo);
+            if ($company->logo) {
+                Storage::disk('public')->delete($company->logo);
+            }
             $data['logo'] = $request->file('logo')->store('logos', 'public');
         }
         $company->update($data);
+
         return redirect()->route('companies.index')->with('success', 'Company updated.');
     }
 
     public function destroy(Company $company): RedirectResponse
     {
-        if ($company->registrations()->whereIn('registrations.status',['approved','completed'])->exists()) {
-            return back()->withErrors(['company'=>__('This assignment is in use.')]);
+        if ($company->registrations()->whereIn('registrations.status', ['approved', 'completed'])->exists()) {
+            return back()->withErrors(['company' => __('This assignment is in use.')]);
         }
-        if ($company->logo) Storage::disk('public')->delete($company->logo);
+        if ($company->logo) {
+            Storage::disk('public')->delete($company->logo);
+        }
         $company->delete();
+
         return redirect()->route('companies.index')->with('success', 'Company deleted.');
     }
 

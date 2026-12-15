@@ -1,11 +1,16 @@
 <?php
+
 namespace App\Http\Controllers;
+
+use App\Models\AppNotification;
+use App\Models\Registration;
 use App\Models\User;
-use Illuminate\Http\Request;
-use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class UserController extends Controller
 {
@@ -13,6 +18,7 @@ class UserController extends Controller
     {
         $q = $request->string('q');
         $role = $request->string('role');
+
         return view('users.index', ['users' => User::query()
             ->when($q->isNotEmpty(), fn ($x) => $x->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")))
             ->when($role->isNotEmpty(), fn ($x) => $x->where('role', $role))
@@ -24,20 +30,26 @@ class UserController extends Controller
         $data = $this->validated($r);
         $data['password'] = $r->filled('password') ? $r->password : Str::random(12);
         $data['status'] = 'active';
-        if ($r->hasFile('avatar')) $data['avatar'] = $r->file('avatar')->store('avatars', 'public');
+        if ($r->hasFile('avatar')) {
+            $data['avatar'] = $r->file('avatar')->store('avatars', 'public');
+        }
         $user = User::create($data);
-        \App\Models\AppNotification::notify('registration', $user->name . ' ត្រូវបានបន្ថែមជា ' . ucfirst($user->role));
-        if ($r->boolean('send_invite')) \Illuminate\Support\Facades\Password::sendResetLink(['email'=>$user->email]);
+        AppNotification::notify('registration', $user->name.' ត្រូវបានបន្ថែមជា '.ucfirst($user->role));
+        if ($r->boolean('send_invite')) {
+            Password::sendResetLink(['email' => $user->email]);
+        }
+
         return redirect()->route('users.index')->with('success', 'User created.');
     }
 
     public function show(User $user): View
     {
-        $managed = \App\Models\Registration::where('supervisor_id', $user->id)->distinct()->count('intern_id');
-        $activity = \App\Models\Registration::where('supervisor_id', $user->id)->orWhere('intern_id', $user->id)->count();
+        $managed = Registration::where('supervisor_id', $user->id)->distinct()->count('intern_id');
+        $activity = Registration::where('supervisor_id', $user->id)->orWhere('intern_id', $user->id)->count();
         $workDays = (int) $user->created_at->diffInWeekdays(now(), true);
         $recent = User::whereIn('role', ['supervisor', 'intern'])->latest()->first();
         $approved = User::where('status', 'active')->whereIn('role', ['intern', 'supervisor'])->where('updated_at', '>=', now()->subDays(7))->count();
+
         return view('users.show', compact('user', 'managed', 'activity', 'workDays', 'recent', 'approved'));
     }
 
@@ -45,35 +57,48 @@ class UserController extends Controller
     {
         abort_if($user->is(auth()->user()), 403);
         $user->update(['status' => $user->status === 'inactive' ? 'active' : 'inactive']);
+
         return back()->with('success', 'User status updated.');
     }
 
     public function update(Request $r, User $user): RedirectResponse
     {
         $data = $this->validated($r, $user);
-        if ($r->filled('password')) $data['password'] = $r->password; else unset($data['password']);
+        if ($r->filled('password')) {
+            $data['password'] = $r->password;
+        } else {
+            unset($data['password']);
+        }
         $data['status'] = $r->boolean('is_active') ? 'active' : 'inactive';
         if ($user->is($r->user()) && ($data['role'] !== 'admin' || $data['status'] !== 'active')) {
             return back()->withErrors(['role' => 'អ្នកមិនអាចបិទគណនី ឬប្តូរតួនាទីរបស់អ្នកបានទេ។']);
         }
         if ($r->hasFile('avatar')) {
-            if ($user->avatar) Storage::disk('public')->delete($user->avatar);
+            if ($user->avatar) {
+                Storage::disk('public')->delete($user->avatar);
+            }
             $data['avatar'] = $r->file('avatar')->store('avatars', 'public');
         }
         $user->update($data);
+
         return redirect()->route('users.index')->with('success', 'User updated.');
     }
 
     public function destroy(User $user): RedirectResponse
     {
         abort_if($user->is(auth()->user()), 403);
-        if (\App\Models\Registration::whereIn('status',['approved','completed'])->where(fn($q)=>$q->where('intern_id',$user->id)->orWhere('supervisor_id',$user->id))->exists()) {
-            return back()->withErrors(['user'=>__('This assignment is in use.')]);
+        if (Registration::whereIn('status', ['approved', 'completed'])->where(fn ($q) => $q->where('intern_id', $user->id)->orWhere('supervisor_id', $user->id))->exists()) {
+            return back()->withErrors(['user' => __('This assignment is in use.')]);
         }
-        if ($user->avatar) Storage::disk('public')->delete($user->avatar);
-        if ($user->cv_path) Storage::disk('local')->delete($user->cv_path);
+        if ($user->avatar) {
+            Storage::disk('public')->delete($user->avatar);
+        }
+        if ($user->cv_path) {
+            Storage::disk('local')->delete($user->cv_path);
+        }
         $user->tokens()->delete();
         $user->delete();
+
         return redirect()->route('users.index')->with('success', 'User deleted.');
     }
 
@@ -82,7 +107,7 @@ class UserController extends Controller
         return $r->validate([
             'avatar' => 'nullable|image|max:2048',
             'name' => 'required|string|max:180',
-            'email' => 'required|email|unique:users,email' . ($user ? ',' . $user->id : ''),
+            'email' => 'required|email|unique:users,email'.($user ? ','.$user->id : ''),
             'phone' => 'nullable|string|max:40',
             'role' => 'required|in:admin,intern,supervisor',
             'password' => 'nullable|string|min:8',

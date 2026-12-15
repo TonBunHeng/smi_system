@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Company;
 use App\Models\Report;
 use App\Models\User;
+use Database\Seeders\StarterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,7 +13,7 @@ class AdminAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected string $seeder = \Database\Seeders\StarterSeeder::class;
+    protected string $seeder = StarterSeeder::class;
 
     public function test_guests_must_log_in_and_return_to_the_requested_page(): void
     {

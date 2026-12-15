@@ -1,21 +1,21 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\CompanyController;
-use App\Http\Controllers\ProgramController;
-use App\Http\Controllers\RegistrationController;
-use App\Http\Controllers\UserController;
 use App\Http\Controllers\ApplicationController;
-use App\Http\Controllers\ReportController;
+use App\Http\Controllers\CompanyController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PermissionController;
-use App\Http\Controllers\SettingController;
+use App\Http\Controllers\ProgramController;
+use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SessionController;
+use App\Http\Controllers\SettingController;
+use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Route;
 
 require __DIR__.'/portal.php';
 
-Route::get('/', [DashboardController::class, 'index'])->middleware(['auth','active.role:admin,supervisor,intern'])->name('dashboard');
+Route::get('/', [DashboardController::class, 'index'])->middleware(['auth', 'active.role:admin,supervisor,intern'])->name('dashboard');
 
 Route::middleware('guest')->group(function () {
     Route::view('login', 'auth.login')->name('login');
@@ -25,7 +25,6 @@ Route::middleware('guest')->group(function () {
 Route::post('logout', [SessionController::class, 'destroy'])->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'active.role:admin'])->group(function () {
-
 
     Route::middleware('permission:companies')->group(function () {
         Route::post('companies/{company}/suspend', [CompanyController::class, 'suspend'])->name('companies.suspend');
@@ -42,12 +41,12 @@ Route::middleware(['auth', 'active.role:admin'])->group(function () {
         Route::post('applications/{registration}/reject', [ApplicationController::class, 'reject'])->name('registrations.applications.reject');
         Route::post('registrations/{user}/approve', [RegistrationController::class, 'approve'])->name('registrations.approve');
         Route::post('registrations/{user}/reject', [RegistrationController::class, 'reject'])->name('registrations.reject');
-        Route::resource('registrations', RegistrationController::class)->only(['index','show','update','destroy']);
+        Route::resource('registrations', RegistrationController::class)->only(['index', 'show', 'update', 'destroy']);
     });
 
     Route::middleware('permission:users')->group(function () {
         Route::post('users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
-        Route::resource('users', UserController::class)->only(['index','show','store','update','destroy']);
+        Route::resource('users', UserController::class)->only(['index', 'show', 'store', 'update', 'destroy']);
     });
 
     Route::middleware('permission:reports')->group(function () {
