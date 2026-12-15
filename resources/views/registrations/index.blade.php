@@ -2,7 +2,7 @@
 <x-app-layout :title="__('Student Registrations')">
 <x-slot:header>
 <x-page-header :title="__('Student Registrations')" :subtitle="__('Accounts created through the sign-up page wait here until an administrator approves them.')">
-  <x-slot:actions><a class="iis-btn iis-btn-secondary" href="{{ route('registrations.applications') }}">{{ __('Student applications') }}</a></x-slot:actions>
+  <x-slot:actions><a class="iis-btn iis-btn-secondary" href="{{ route('registrations.applications') }}">{{ __('Internship Applications') }}</a></x-slot:actions>
 </x-page-header>
 </x-slot:header>
 <nav aria-label="{{ __('Registration status') }}">
@@ -38,7 +38,7 @@
             <span class="sub">{{ $u->email }}@if($u->student_id) · {{ $u->student_id }}@endif</span>
           </td>
           <td data-label="{{ __('Role') }}">{{ $u->role_label }}</td>
-          <td data-label="{{ __('Major / cohort') }}">{{ $u->majorRecord?->name ?? $u->major ?? '—' }}@if($u->cohort)<span class="sub">{{ $u->cohort->label }}</span>@endif</td>
+          <td data-label="{{ __('Major / cohort') }}">{{ $u->majorRecord?->name ?? $u->major ?? '—' }}@if($u->cohort)<span class="sub">{{ collect([$u->cohort->academic_year, $u->cohort->semester, $u->cohort->department, $u->cohort->batch])->filter(fn ($v) => (string) $v !== '')->implode(' · ') }}</span>@endif</td>
           <td data-label="{{ __('Registered') }}">{{ Khmer::date($u->created_at) }}<span class="sub">{{ Khmer::since($u->created_at) }}</span></td>
           <td class="actions">
             @if($access['edit'] && $tab !== 'approved')
