@@ -109,5 +109,7 @@ A page passes its title, an optional heading slot and its content:
 </x-app-layout>
 ```
 
-Without the `header` slot, the page shows a heading with its title. Put `@use` and any `@php` block that the title needs above the component tag. Put `@push` blocks inside the component tag, because a push placed after the closing tag runs after the layout has already printed its stacks. Sign-in and registration pages still use `@extends('layouts.auth')`.
+Without the `header` slot, the page shows a heading with its title. Put `@use` and any `@php` block that the title needs above the component tag. Put `@push` blocks inside the component tag, because a push placed after the closing tag runs after the layout has already printed its stacks. 
+
+Signed-out pages (sign in, registration, password reset and certificate verification) use `<x-auth-layout :title :subheading>` (`app/View/Components/AuthLayout.php`, shell `resources/views/layouts/auth.blade.php`). The card heading defaults to the title; pass `:heading` to change it.
 # smi_system

@@ -157,6 +157,14 @@ class AdminAccessTest extends TestCase
             ->assertSeeInOrder(['bootstrap.bundle.min.js', 'Academic details apply to students only.', '</body>'], false);
     }
 
+    public function test_the_signed_out_shell_renders_heading_and_pushed_scripts(): void
+    {
+        $this->get('/portal/login')->assertOk()
+            ->assertSee('<title>'.__('Sign in').' · ', false)
+            ->assertSeeInOrder(['class="iis-auth-brand', '<h2>'.__('Sign in').'</h2>', __('Students and supervisors'), 'name="email"', 'name="language"', 'showPassword', '</body>'], false);
+        $this->get('/portal/register')->assertOk()->assertSee('<h2>'.__('Student registration').'</h2>', false);
+    }
+
     public function test_registration_requests_are_listed_and_decided_once(): void
     {
         $this->actingAs(User::where('role', 'admin')->firstOrFail());

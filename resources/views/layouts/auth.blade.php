@@ -1,3 +1,4 @@
+{{-- Signed-out page shell used through <x-auth-layout> (App\View\Components\AuthLayout). --}}
 @php
     $name = \App\Models\Setting::get('system_name');
     $logo = \App\Models\Setting::get('logo');
@@ -7,7 +8,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>@yield('title') · {{ $name }}</title>
+  <title>{{ $title ? $title.' · ' : '' }}{{ $name }}</title>
   <link rel="stylesheet" href="{{ asset('lib/bootstrap/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ asset('css/iis.css') }}">
 </head>
@@ -23,11 +24,11 @@
   </aside>
   <main class="iis-auth-main">
     <div class="iis-auth-card">
-      <h2>@yield('heading')</h2>
-      <p>@yield('subheading')</p>
+      <h2>{{ $heading ?? $title }}</h2>
+      @if($subheading)<p>{{ $subheading }}</p>@endif
       @if(session('success'))<div class="iis-alert iis-alert-success" role="status">{{ session('success') }}</div>@endif
       @if($errors->any())<div class="iis-alert iis-alert-danger" role="alert">{{ $errors->first() }}</div>@endif
-      @yield('content')
+      {{ $slot }}
       <form method="post" action="{{ route('preferences') }}" class="iis-lang">
         @csrf
         <button class="iis-btn iis-btn-secondary iis-btn-sm" name="language" value="km" @if(app()->getLocale() === 'km') aria-pressed="true" @endif lang="km">ខ្មែរ</button>

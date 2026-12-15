@@ -1,8 +1,4 @@
-@extends('layouts.auth')
-@section('title', __('Sign in'))
-@section('heading', __('Sign in'))
-@section('subheading', !empty($portal) ? __('Students and supervisors') : __('Administrators'))
-@section('content')
+<x-auth-layout :title="__('Sign in')" :subheading="!empty($portal) ? __('Students and supervisors') : __('Administrators')">
 <form method="post" action="{{ route(!empty($portal) ? 'portal.signin' : 'login.store') }}" class="iis-form">
   @csrf
   <x-field :label="__('Email')" for="email" name="email" required>
@@ -26,4 +22,4 @@ document.getElementById('showPassword').addEventListener('change', event => {
 });
 </script>
 @endpush
-@endsection
+</x-auth-layout>

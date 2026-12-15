@@ -1,9 +1,5 @@
-@extends('layouts.auth')
 @use('App\Support\Khmer')
-@section('title', __('Verify a certificate'))
-@section('heading', __('Verify a certificate'))
-@section('subheading', __('Enter the serial number printed on the certificate, or scan its QR code.'))
-@section('content')
+<x-auth-layout :title="__('Verify a certificate')" :subheading="__('Enter the serial number printed on the certificate, or scan its QR code.')">
 <form method="get" action="{{ route('certificates.verify') }}" class="mb-3">
   <x-field :label="__('Serial number')" for="serial" name="serial">
     <input class="iis-input" id="serial" name="serial" value="{{ $serial }}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" spellcheck="false">
@@ -27,4 +23,4 @@
     </dl>
   @endif
 @endif
-@endsection
+</x-auth-layout>
