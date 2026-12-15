@@ -1,7 +1,6 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
-@section('title', __('Notifications'))
-@section('page-head')
+<x-app-layout :title="__('Notifications')">
+<x-slot:header>
 <x-page-header :title="__('Notifications')" :subtitle="trans_choice(':count unread notification|:count unread notifications', $counts['unread'], ['count' => Khmer::digits($counts['unread'])])">
   @if($counts['unread'])
     <x-slot:actions>
@@ -9,8 +8,7 @@
     </x-slot:actions>
   @endif
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 @php
   $icons = ['urgent' => 'clock', 'registration' => 'user-check', 'report' => 'file', 'company' => 'building', 'announcement' => 'megaphone'];
   $tabs = ['all' => [__('All'), null], 'unread' => [__('Unread'), $counts['unread']], 'urgent' => [__('Urgent'), $counts['urgent']]];
@@ -50,4 +48,4 @@
     </x-slot:footer>
   @endif
 </x-card>
-@endsection
+</x-app-layout>

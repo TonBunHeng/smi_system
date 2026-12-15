@@ -1,9 +1,8 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Support\Status')
 @php($title = ['weekly' => __('Weekly Reports'), 'final' => __('Final Reports')][$type] ?? __('Reports'))
-@section('title', $title)
-@section('page-head')
+<x-app-layout :title="$title">
+<x-slot:header>
 <x-page-header :title="$title" :subtitle="__('Reports submitted by students, with the supervisor review status.')">
   <x-slot:actions>
     @foreach(\App\Support\Export::FORMATS as $format => $label)
@@ -11,8 +10,7 @@
     @endforeach
   </x-slot:actions>
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <div class="iis-stats">
   <x-stat :label="__('Submitted reports')" :value="Khmer::digits($stats['total'])"/>
   <x-stat :label="__('Awaiting review')" :value="Khmer::digits($stats['pending'])" :tone="$stats['pending'] ? 'warning' : null" :href="route('reports.index', array_merge(request()->query(), ['status' => 'pending']))"/>
@@ -78,4 +76,4 @@
     </x-slot:footer>
   @endif
 </x-card>
-@endsection
+</x-app-layout>

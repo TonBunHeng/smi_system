@@ -1,4 +1,3 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Support\Status')
 @php
@@ -6,11 +5,10 @@
   $title = $me->isSupervisor() ? __('Report Review') : (['weekly' => __('Weekly Reports'), 'final' => __('Final Report')][$type] ?? __('Reports'));
   $active = $placements->filter->isActive();
 @endphp
-@section('title', $title)
-@section('page-head')
+<x-app-layout :title="$title">
+<x-slot:header>
 <x-page-header :title="$title" :subtitle="$me->isSupervisor() ? __('Reports from your students. Reports waiting for review are listed first.') : __('Submit your reports and follow the supervisor feedback.')"/>
-@endsection
-@section('content')
+</x-slot:header>
 <div class="{{ $me->isStudent() && $active->isNotEmpty() && ($access['create'] ?? false) ? 'iis-grid iis-grid-aside' : '' }}">
   <x-card flush>
     <x-slot:filters>
@@ -87,4 +85,4 @@
   </form>
   @endif
 </div>
-@endsection
+</x-app-layout>

@@ -1,8 +1,4 @@
-@extends('layouts.auth')
-@section('title', __('Reset password'))
-@section('heading', __('Reset password'))
-@section('subheading', request()->route('token') ? __('Choose a new password for your account.') : __('Enter your email address to receive a reset link.'))
-@section('content')
+<x-auth-layout :title="__('Reset password')" :subheading="request()->route('token') ? __('Choose a new password for your account.') : __('Enter your email address to receive a reset link.')">
 <form method="post" action="{{ route(request()->route('token') ? 'password.update' : 'password.email') }}" class="iis-form">
   @csrf
   <x-field :label="__('Email')" for="email" name="email" required>
@@ -20,4 +16,4 @@
   <button class="iis-btn" type="submit">{{ request()->route('token') ? __('Reset password') : __('Send reset link') }}</button>
 </form>
 <div class="iis-auth-links"><a href="{{ route('login') }}">{{ __('Back to login') }}</a></div>
-@endsection
+</x-auth-layout>

@@ -1,11 +1,9 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Support\Status')
-@section('title', __('Internship Applications'))
-@section('page-head')
+<x-app-layout :title="__('Internship Applications')">
+<x-slot:header>
 <x-page-header :title="__('Internship Applications')" :subtitle="__('Review applications sent from the student portal and the mobile app.')"/>
-@endsection
-@section('content')
+</x-slot:header>
 <nav aria-label="{{ __('Application status') }}">
   <ul class="iis-tabs">
     @foreach(\App\Http\Controllers\ApplicationController::TABS as $value)
@@ -67,4 +65,4 @@
     </x-slot:footer>
   @endif
 </x-card>
-@endsection
+</x-app-layout>

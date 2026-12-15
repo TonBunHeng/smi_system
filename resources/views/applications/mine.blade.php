@@ -1,13 +1,11 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Models\Registration')
-@section('title', __('My Applications'))
-@section('page-head')
+<x-app-layout :title="__('My Applications')">
+<x-slot:header>
 <x-page-header :title="__('My Applications')" :subtitle="__('Every application you have sent, with its current status. You can withdraw an application while it is being reviewed.')">
   <x-slot:actions><a class="iis-btn" href="{{ route('opportunities.index') }}">{{ __('Internship Programs') }}</a></x-slot:actions>
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <x-card flush>
   <div class="iis-table-wrap">
     <table class="iis-table stack">
@@ -43,4 +41,4 @@
     </table>
   </div>
 </x-card>
-@endsection
+</x-app-layout>

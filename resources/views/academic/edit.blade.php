@@ -1,6 +1,4 @@
-@extends('layouts.app')
-@section('title', $title)
-@section('content')
+<x-app-layout :title="$title">
 <form method="post" action="{{ $action }}" class="col-lg-8 px-0" enctype="multipart/form-data">
   @csrf @method('PUT')
   <x-card :title="$title">
@@ -14,4 +12,4 @@
     </x-slot:footer>
   </x-card>
 </form>
-@endsection
+</x-app-layout>

@@ -67,6 +67,20 @@ class WorkflowTest extends TestCase
         $this->assertAuthenticatedAs($student);
     }
 
+    public function test_students_find_open_programs_and_see_their_application(): void
+    {
+        $student = User::create(['name' => 'Finder', 'email' => 'finder@example.com', 'password' => 'secret123', 'role' => 'intern', 'status' => 'active']);
+        $this->actingAs($student)->get('/opportunities')->assertOk()
+            ->assertSee('Frontend Developer Intern')->assertSee('action="'.route('opportunities.apply', 1).'"', false);
+        $this->get('/opportunities?q=nothing-matches')->assertOk()->assertDontSee('Frontend Developer Intern')->assertSee(__('No open programs'));
+        $this->get('/opportunities?type=part_time')->assertOk()->assertDontSee('Frontend Developer Intern');
+
+        $this->post('/opportunities/1')->assertRedirect()->assertSessionHasNoErrors();
+        $this->get('/opportunities')->assertOk()->assertSee('Frontend Developer Intern')
+            ->assertDontSee('action="'.route('opportunities.apply', 1).'"', false)->assertSee(__('Pending'));
+        $this->post('/opportunities/1')->assertSessionHasErrors('program');
+    }
+
     public function test_application_approval_and_assignment_respect_program_capacity(): void
     {
         $intern = $this->another('intern');
@@ -149,10 +163,12 @@ class WorkflowTest extends TestCase
     public function test_attendance_is_scoped_signed_and_time_limited(): void
     {
         $this->freezeTime();
-        $this->actingAs($this->person('supervisor'))->get('/attendance/1/code')->assertOk()->assertSee('data:image/svg+xml', false);
+        $this->actingAs($this->person('supervisor'))->get('/attendance/1/code')->assertOk()->assertSee('data:image/svg+xml', false)
+            ->assertHeader('Cache-Control', 'no-store, private')->assertSee('location.reload()', false);
         $url = URL::temporarySignedRoute('attendance.scan', now()->addMinutes(5), ['placement' => 1, 'action' => 'in']);
         $this->actingAs($this->another('intern'))->post($url)->assertForbidden();
-        $this->actingAs($this->person('intern'))->get($url)->assertOk();
+        $this->actingAs($this->person('intern'))->get($url)->assertOk()->assertSee('<h1>'.__('Check in').'</h1>', false)
+            ->assertSee('action="'.e($url).'"', false);
         $this->post($url)->assertRedirect('/attendance');
         $this->post($url)->assertSessionHasErrors('attendance');
         $this->travel(90)->minutes();
@@ -201,6 +217,14 @@ class WorkflowTest extends TestCase
         $this->post('/imports', ['type' => 'students', 'sheet' => UploadedFile::fake()->createWithContent('students.csv', $csv)])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('users', ['student_id' => 'A001', 'status' => 'pending']);
         $this->post('/imports', ['type' => 'students', 'sheet' => UploadedFile::fake()->createWithContent('students.csv', $csv)])->assertSessionHasErrors();
+        // Problems are reported by spreadsheet row, skipping blank lines, with readable column names.
+        $bad = "name,email,student_id,major,phone\n\nNew,new@example.com,B001,,\nDup,dup@example.com,A001,,\n";
+        $this->post('/imports', ['type' => 'students', 'sheet' => UploadedFile::fake()->createWithContent('students.csv', $bad)]);
+        $sheetErrors = session('errors')->get('sheet');
+        $this->assertCount(1, $sheetErrors);
+        $this->assertStringStartsWith(__('Row :row: :message', ['row' => 4, 'message' => '']), $sheetErrors[0]);
+        $this->assertStringNotContainsString('rows.', $sheetErrors[0]);
+        $this->assertDatabaseMissing('users', ['student_id' => 'B001']);
         $this->assertDatabaseCount('users', 5);
         $file = tempnam(sys_get_temp_dir(), 'import');
         try {

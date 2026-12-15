@@ -1,10 +1,8 @@
-@extends('layouts.app')
 @use('App\Models\Setting')
-@section('title', __('System Settings'))
-@section('page-head')
+<x-app-layout :title="__('System Settings')">
+<x-slot:header>
 <x-page-header :title="__('System Settings')" :subtitle="__('Institution details, language, dates and notifications for the whole system.')"/>
-@endsection
-@section('content')
+</x-slot:header>
 <form method="post" action="{{ route('settings.update') }}" enctype="multipart/form-data">
   @csrf
   <div class="iis-grid">
@@ -68,4 +66,4 @@
   <p class="iis-help">{{ __('Restores these settings to their defaults and clears the administrator notification feed. Users, companies, programs and placements are kept.') }}</p>
   <form method="post" action="{{ route('settings.reset') }}" data-confirm="{{ __('Reset all settings to their defaults?') }}">@csrf<button class="iis-btn iis-btn-danger">{{ __('Reset settings') }}</button></form>
 </x-card>
-@endsection
+</x-app-layout>

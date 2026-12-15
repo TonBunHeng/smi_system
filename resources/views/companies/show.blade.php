@@ -1,7 +1,6 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
-@section('title', $company->name)
-@section('page-head')
+<x-app-layout :title="$company->name">
+<x-slot:header>
 <x-page-header :title="$company->name" :subtitle="$company->industry">
   <x-slot:actions>
     @if($access['edit'])
@@ -12,8 +11,7 @@
     @endif
   </x-slot:actions>
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <div class="iis-stats">
   <x-stat :label="__('Students on placement')" :value="Khmer::digits($working->count())"/>
   <x-stat :label="__('Completed internships')" :value="Khmer::digits($completed)" tone="navy"/>
@@ -71,4 +69,4 @@
     @if($company->description)<p class="mt-3 mb-0 iis-notice-body">{!! nl2br(e($company->description)) !!}</p>@endif
   </x-card>
 </div>
-@endsection
+</x-app-layout>

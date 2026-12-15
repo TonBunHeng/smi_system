@@ -1,12 +1,11 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Support\Status')
 @php
   $me = auth()->user();
   $title = $admin ? __('Internship Placements') : ($me->isSupervisor() ? __('Assigned Students') : __('My Internship Placement'));
 @endphp
-@section('title', $title)
-@section('page-head')
+<x-app-layout :title="$title">
+<x-slot:header>
 <x-page-header :title="$title" :subtitle="trans_choice(':count placement|:count placements', $rows->total(), ['count' => Khmer::digits($rows->total())])">
   @if($form)
     <x-slot:actions>
@@ -15,8 +14,7 @@
     </x-slot:actions>
   @endif
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
   <x-card flush>
     <x-slot:filters>
       @if($admin)
@@ -110,4 +108,4 @@
   </form>
   </dialog>
   @endif
-@endsection
+</x-app-layout>

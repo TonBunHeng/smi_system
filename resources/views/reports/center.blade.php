@@ -1,4 +1,3 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Support\Status')
 @use('App\Support\Export')
@@ -10,11 +9,10 @@
   $query = ['report' => $key] + $filters;
   $preview = $data['rows']->take(100);
 @endphp
-@section('title', $heading)
-@section('page-head')
+<x-app-layout :title="$heading">
+<x-slot:header>
 <x-page-header :title="$heading" :subtitle="$admin ? __('Tables built from current records. Download them as CSV, Excel or PDF.') : __('Reports about the students you supervise. Download them as CSV, Excel or PDF.')"/>
-@endsection
-@section('content')
+</x-slot:header>
 <nav aria-label="{{ __('Report') }}">
   <ul class="iis-tabs">
     @foreach($available as $value => $item)
@@ -77,4 +75,4 @@
       : trans_choice(':count row|:count rows', $data['rows']->count(), ['count' => Khmer::digits($data['rows']->count())]) }}</span>
   </x-slot:footer>
 </x-card>
-@endsection
+</x-app-layout>

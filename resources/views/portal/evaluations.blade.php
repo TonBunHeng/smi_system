@@ -1,4 +1,3 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Models\Evaluation')
 @php
@@ -8,11 +7,10 @@
   $canGrade = ! $me->isStudent() && $active->isNotEmpty() && ($access['create'] ?? false) && $criteria->isNotEmpty();
   $pass = config('iis.pass_mark');
 @endphp
-@section('title', $title)
-@section('page-head')
+<x-app-layout :title="$title">
+<x-slot:header>
 <x-page-header :title="$title" :subtitle="$me->isStudent() ? __('Your supervisor’s evaluations. The latest one is your final grade.') : __('Score each criterion. The latest evaluation of a placement is its final grade.')"/>
-@endsection
-@section('content')
+</x-slot:header>
 <div class="{{ $canGrade ? 'iis-grid iis-grid-aside' : '' }}">
   <div>
     @forelse($reviews as $e)
@@ -63,4 +61,4 @@
   </form>
   @endif
 </div>
-@endsection
+</x-app-layout>

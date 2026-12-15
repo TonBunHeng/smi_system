@@ -1,12 +1,10 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Support\Status')
 @use('App\Enums\Role')
-@section('title', __('System Statistics'))
-@section('page-head')
+<x-app-layout :title="__('System Statistics')">
+<x-slot:header>
 <x-page-header :title="__('System Statistics')" :subtitle="__('Accounts, records and storage in the system today.')"/>
-@endsection
-@section('content')
+</x-slot:header>
 @php
   $n = fn ($v) => Khmer::digits(number_format($v));
   $mb = fn ($bytes) => Khmer::digits(number_format($bytes / 1048576, 1)).' MB';
@@ -71,4 +69,4 @@
     @endif
   </div>
 </div>
-@endsection
+</x-app-layout>

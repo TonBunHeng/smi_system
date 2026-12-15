@@ -1,13 +1,11 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @php($me = auth()->user())
-@section('title', $me->isAdministrator() ? __('Certificate Management') : __('Certificates'))
-@section('page-head')
+<x-app-layout :title="$me->isAdministrator() ? __('Certificate Management') : __('Certificates')">
+<x-slot:header>
 <x-page-header :title="$me->isAdministrator() ? __('Certificate Management') : __('Certificates')" :subtitle="__('Certificates are issued when an administrator verifies the completion of an internship.')">
   <x-slot:actions><a class="iis-btn iis-btn-secondary" href="{{ route('certificates.verify') }}" target="_blank" rel="noopener">{{ __('Public verification page') }}</a></x-slot:actions>
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <x-card flush>
   @unless($me->isStudent())
   <x-slot:filters>
@@ -60,4 +58,4 @@
     </x-slot:footer>
   @endif
 </x-card>
-@endsection
+</x-app-layout>

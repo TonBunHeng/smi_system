@@ -1,4 +1,3 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @php
   $me = auth()->user();
@@ -8,13 +7,12 @@
   $canRevise = $me->isStudent() && $report->intern_id === $me->id && $report->status === 'rejected' && $p?->isActive() && $me->hasPermission('reports', 'edit');
   $labels = ['approved' => __('Approved'), 'rejected' => __('Rejected'), 'comment' => __('Comment'), 'resubmitted' => __('Revised and resubmitted')];
 @endphp
-@section('title', $report->heading)
-@section('page-head')
+<x-app-layout :title="$report->heading">
+<x-slot:header>
 <x-page-header :title="$report->heading" :subtitle="$report->intern?->name.($p ? ' · '.$p->program->title.' · '.$p->program->company->name : '')">
   <x-slot:actions><x-status :value="$report->status"/></x-slot:actions>
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <div class="iis-grid iis-grid-aside">
   <div>
     <x-card :title="$report->title">
@@ -87,4 +85,4 @@
     </x-card>
   </div>
 </div>
-@endsection
+</x-app-layout>

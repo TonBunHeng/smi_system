@@ -1,4 +1,3 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @php
   $me = auth()->user();
@@ -9,15 +8,14 @@
   $today = now($tz);
   $agenda = $days->keys()->merge($deadlines->keys())->unique()->sort()->values();
 @endphp
-@section('title', __('Internship Schedule'))
-@section('page-head')
+<x-app-layout :title="__('Internship Schedule')">
+<x-slot:header>
 <x-page-header :title="__('Internship Schedule')" :subtitle="__('Meetings, report deadlines and program end dates. Times are shown in Phnom Penh time.')">
   @if($canSchedule)
     <x-slot:actions><button type="button" class="iis-btn" data-dialog="add-event"><x-icon name="plus" :size="16"/> {{ __('Add event') }}</button></x-slot:actions>
   @endif
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <div class="iis-grid iis-grid-aside">
   <x-card>
     <x-slot:actions>
@@ -95,4 +93,4 @@
   </form>
 </dialog>
 @endif
-@endsection
+</x-app-layout>

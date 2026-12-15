@@ -1,9 +1,8 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Support\Export')
 @use('App\Http\Controllers\ActivityController')
-@section('title', __('Activity Logs'))
-@section('page-head')
+<x-app-layout :title="__('Activity Logs')">
+<x-slot:header>
 <x-page-header :title="__('Activity Logs')" :subtitle="__('Who created, changed or deleted records, with the values before and after and the address used.')">
   <x-slot:actions>
     @foreach(Export::FORMATS as $format => $label)
@@ -11,8 +10,7 @@
     @endforeach
   </x-slot:actions>
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <x-card flush>
   <x-slot:filters>
     <x-search-filter :placeholder="__('Person, record number or IP address')">
@@ -66,4 +64,4 @@
     </x-slot:footer>
   @endif
 </x-card>
-@endsection
+</x-app-layout>

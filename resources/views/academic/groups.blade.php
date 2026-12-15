@@ -1,6 +1,4 @@
-@extends('layouts.app')
-@section('title', __('Student Groups'))
-@section('content')
+<x-app-layout :title="__('Student Groups')">
 @if($ungrouped)
   <div class="iis-alert iis-alert-info">{{ trans_choice(':count student is not in a group yet.|:count students are not in a group yet.', $ungrouped, ['count' => $ungrouped]) }}</div>
 @endif
@@ -34,4 +32,4 @@
     </table>
   </div>
 </x-card>
-@endsection
+</x-app-layout>

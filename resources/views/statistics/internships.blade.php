@@ -1,9 +1,8 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Support\Export')
 @use('App\Http\Controllers\StatisticsController')
-@section('title', __('Internship Statistics'))
-@section('page-head')
+<x-app-layout :title="__('Internship Statistics')">
+<x-slot:header>
 <x-page-header :title="__('Internship Statistics')" :subtitle="trans_choice('Outcomes of :count placement, compared by group.|Outcomes of :count placements, compared by group.', $total, ['count' => Khmer::digits($total)])">
   <x-slot:actions>
     @foreach(Export::FORMATS as $format => $label)
@@ -11,8 +10,7 @@
     @endforeach
   </x-slot:actions>
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <nav aria-label="{{ __('Compare by') }}">
   <ul class="iis-tabs">
     @foreach(StatisticsController::GROUPS as $value => $label)
@@ -53,4 +51,4 @@
   @endif
   <x-slot:footer><span class="iis-help m-0">{{ __('Completion rate = completed ÷ (completed + cancelled). Pass rate uses the pass mark of :mark.', ['mark' => Khmer::digits(config('iis.pass_mark'))]) }}</span></x-slot:footer>
 </x-card>
-@endsection
+</x-app-layout>

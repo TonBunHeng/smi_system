@@ -1,15 +1,13 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Support\Status')
-@section('title', __('Companies / Institutions'))
-@section('page-head')
-<x-page-header :title="__('Companies / Institutions')" :subtitle="__('Partner organisations that host internship programs.')">
+<x-app-layout :title="__('Companies / Organizations')">
+<x-slot:header>
+<x-page-header :title="__('Companies / Organizations')" :subtitle="__('Partner organisations that host internship programs.')">
   @if($access['create'])
     <x-slot:actions><button type="button" class="iis-btn" data-dialog="company-dialog"><x-icon name="plus" :size="16"/> {{ __('Add company') }}</button></x-slot:actions>
   @endif
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <div class="iis-stats">
   <x-stat :label="__('Total companies')" :value="Khmer::digits($stats['total'])"/>
   <x-stat :label="__('Active companies')" :value="Khmer::digits($stats['active'])" :href="route('companies.index', ['status' => 'active'])" tone="navy"/>
@@ -79,4 +77,4 @@
 </form>
 </dialog>
 @endif
-@endsection
+</x-app-layout>

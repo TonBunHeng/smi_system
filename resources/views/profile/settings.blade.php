@@ -1,11 +1,9 @@
-@extends('layouts.app')
-@section('title', __('Account settings'))
-@section('page-head')
+<x-app-layout :title="__('Account settings')">
+<x-slot:header>
 <x-page-header :title="__('Account settings')" :subtitle="__('Password and language for your account.')">
   <x-slot:actions><a class="iis-btn iis-btn-secondary" href="{{ route('profile.show') }}">{{ __('My Profile') }}</a></x-slot:actions>
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <div class="iis-grid">
   <form method="post" action="{{ route('profile.password') }}">
     @csrf @method('PUT')
@@ -36,4 +34,4 @@
     </x-card>
   </form>
 </div>
-@endsection
+</x-app-layout>

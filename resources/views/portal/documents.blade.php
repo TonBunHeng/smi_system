@@ -1,4 +1,3 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Support\Status')
 @use('App\Models\Document')
@@ -8,8 +7,8 @@
   $canUpload = $active->isNotEmpty() && ($access['create'] ?? false);
   $canReview = ! $me->isStudent() && ($me->isAdministrator() ? ($access['edit'] ?? false) : $me->hasPermission('documents', 'edit'));
 @endphp
-@section('title', $me->isAdministrator() ? __('Document Management') : __('Documents'))
-@section('page-head')
+<x-app-layout :title="$me->isAdministrator() ? __('Document Management') : __('Documents')">
+<x-slot:header>
 <x-page-header :title="$me->isAdministrator() ? __('Document Management') : __('Documents')" :subtitle="__('Internship agreements, request letters, CVs and other files for each placement. Files are private.')">
   @if($canUpload)
     <x-slot:actions>
@@ -17,8 +16,7 @@
     </x-slot:actions>
   @endif
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
   <x-card flush>
     <x-slot:filters>
       <x-search-filter :placeholder="$me->isStudent() ? __('File name') : __('File name, student name or ID')">
@@ -107,4 +105,4 @@
   </form>
   </dialog>
   @endif
-@endsection
+</x-app-layout>

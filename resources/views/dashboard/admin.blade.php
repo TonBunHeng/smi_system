@@ -1,11 +1,9 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Support\Status')
-@section('title', __('Overview'))
-@section('page-head')
+<x-app-layout :title="__('Overview')">
+<x-slot:header>
 <x-page-header :title="__('Overview')" :subtitle="Khmer::date(now())"/>
-@endsection
-@section('content')
+</x-slot:header>
 @php
   $n = fn ($value) => Khmer::digits(number_format($value));
   $statusMax = max(1, $byStatus->max());
@@ -109,4 +107,4 @@
     </x-card>
   </div>
 </div>
-@endsection
+</x-app-layout>

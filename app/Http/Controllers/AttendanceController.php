@@ -16,6 +16,9 @@ use Illuminate\Validation\ValidationException;
 
 class AttendanceController extends Controller
 {
+    /** How long an attendance QR code stays valid. */
+    private const CODE_MINUTES = 5;
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -92,10 +95,13 @@ class AttendanceController extends Controller
     {
         $placement->authorizeAccess($request->user(), true);
         $action = $placement->attendance()->whereNull('checked_out')->exists() ? 'out' : 'in';
-        $url = URL::temporarySignedRoute('attendance.scan', now()->addMinutes(5), ['placement' => $placement, 'action' => $action]);
+        $expires = now()->addMinutes(self::CODE_MINUTES);
+        $url = URL::temporarySignedRoute('attendance.scan', $expires, ['placement' => $placement, 'action' => $action]);
         $svg = (new Writer(new ImageRenderer(new RendererStyle(320), new SvgImageBackEnd)))->writeString($url);
+        $placement->load(['intern', 'program.company']);
 
-        return response()->view('portal.code', compact('placement', 'action', 'url', 'svg'))->header('Cache-Control', 'no-store');
+        return response()->view('portal.code', compact('placement', 'action', 'url', 'svg', 'expires') + ['minutes' => self::CODE_MINUTES])
+            ->header('Cache-Control', 'no-store');
     }
 
     public function scan(Request $request, Registration $placement)
@@ -103,7 +109,8 @@ class AttendanceController extends Controller
         $placement->authorizeAccess($request->user(), true);
         $action = $request->query('action');
         if ($request->isMethod('get')) {
-            return view('portal.scan', compact('placement', 'action'));
+            return view('portal.scan', ['placement' => $placement->load(['intern', 'program.company']), 'action' => $action,
+                'expires' => Carbon::createFromTimestamp((int) $request->query('expires'))]);
         }
 
         return $this->record($request, $placement, $action, 'qr');

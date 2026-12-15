@@ -1,7 +1,6 @@
-@extends('layouts.app')
 @php use App\Support\Khmer; @endphp
-@section('title', $user->name)
-@section('page-head')
+<x-app-layout :title="$user->name">
+<x-slot:header>
 <x-page-header :title="$user->name" :subtitle="$user->role_label.' · '.$user->email">
   <x-slot:actions>
     @if($access['edit'])
@@ -14,8 +13,7 @@
     @endif
   </x-slot:actions>
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <div class="iis-grid" style="--cols:2">
   <x-card :title="__('Account details')">
     <dl class="iis-dl">
@@ -54,4 +52,4 @@
     @endif
   </x-card>
 </div>
-@endsection
+</x-app-layout>

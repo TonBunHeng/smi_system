@@ -1,9 +1,7 @@
-@extends('layouts.app')
-@section('title', $cohort->label)
-@section('page-head')
+<x-app-layout :title="$cohort->label">
+<x-slot:header>
 <x-page-header :title="__('Group').' '.$cohort->batch" :subtitle="$cohort->label"/>
-@endsection
-@section('content')
+</x-slot:header>
 <div class="iis-grid iis-grid-aside">
   <x-card :title="trans_choice(':count member|:count members', $members->count(), ['count' => $members->count()])" flush>
     <div class="iis-table-wrap">
@@ -46,4 +44,4 @@
   </form>
   @endif
 </div>
-@endsection
+</x-app-layout>

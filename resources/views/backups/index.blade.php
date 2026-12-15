@@ -1,11 +1,9 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Http\Controllers\BackupController')
-@section('title', __('Backup & Data Management'))
-@section('page-head')
+<x-app-layout :title="__('Backup & Data Management')">
+<x-slot:header>
 <x-page-header :title="__('Backup & Data Management')" :subtitle="__('Database backups and records that were deleted but kept for the history.')"/>
-@endsection
-@section('content')
+</x-slot:header>
 @php
   $mb = fn ($bytes) => Khmer::digits(number_format($bytes / 1048576, 2)).' MB';
 @endphp
@@ -101,4 +99,4 @@
   @endif
 </x-card>
 @endif
-@endsection
+</x-app-layout>

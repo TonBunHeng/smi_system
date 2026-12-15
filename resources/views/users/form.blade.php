@@ -1,13 +1,11 @@
-@extends('layouts.app')
 @php
   $editing = $user->exists;
   $title = $editing ? __('Edit user') : __('Add user');
 @endphp
-@section('title', $title)
-@section('page-head')
+<x-app-layout :title="$title">
+<x-slot:header>
 <x-page-header :title="$title" :subtitle="$editing ? $user->name : __('Accounts created here are active immediately.')"/>
-@endsection
-@section('content')
+</x-slot:header>
 <form method="post" action="{{ $editing ? route('users.update', $user) : route('users.store') }}" enctype="multipart/form-data">
   @csrf
   @if($editing) @method('PUT') @endif
@@ -93,4 +91,4 @@
 })();
 </script>
 @endpush
-@endsection
+</x-app-layout>
