@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Activity;
 use App\Models\AppNotification;
 use App\Models\Certificate;
 use App\Models\Document;
@@ -128,13 +127,5 @@ class ResourceController extends Controller
         $certificate = $serial !== '' && preg_match('/^[0-9a-f-]{36}$/i', $serial) ? Certificate::where('serial', strtolower($serial))->first() : null;
 
         return view('certificates.verify', ['serial' => $serial, 'certificate' => $certificate]);
-    }
-
-    public function activities(Request $request)
-    {
-        $items = Activity::with('actor')->when($request->filled('action'), fn ($q) => $q->where('action', (string) $request->string('action')))
-            ->latest('id')->paginate(40)->withQueryString();
-
-        return view('portal.activities', ['items' => $items, 'actions' => Activity::distinct()->pluck('action')]);
     }
 }

@@ -9,6 +9,7 @@ use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\Assessment\CriterionController;
 use App\Http\Controllers\Assessment\ResultController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
@@ -99,4 +100,10 @@ Route::middleware(['auth', 'active.role:super_admin'])->group(function () {
     Route::post('settings/reset', [SettingController::class, 'reset'])->name('settings.reset');
     Route::get('permissions', [PermissionController::class, 'index'])->name('permissions.index');
     Route::post('permissions', [PermissionController::class, 'update'])->name('permissions.update');
+    Route::get('backups', [BackupController::class, 'index'])->name('backups.index');
+    Route::post('backups', [BackupController::class, 'store'])->middleware('throttle:6,1')->name('backups.store');
+    Route::get('backups/{name}', [BackupController::class, 'download'])->name('backups.download');
+    Route::delete('backups/{name}', [BackupController::class, 'destroy'])->name('backups.destroy');
+    Route::post('deleted/{type}/{id}/restore', [BackupController::class, 'restore'])->whereNumber('id')->name('deleted.restore');
+    Route::delete('deleted/documents/{id}', [BackupController::class, 'purge'])->whereNumber('id')->name('deleted.purge');
 });

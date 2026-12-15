@@ -41,3 +41,6 @@ Artisan::command('announcements:deliver', function () {
     $this->info(Announcement::deliverDue().' announcement(s) delivered.');
 })->purpose('Notify the audience of announcements that have reached their publication time');
 Schedule::command('announcements:deliver')->everyFiveMinutes()->withoutOverlapping();
+
+// Nightly database backup, keeping the 14 most recent files (see docs for the restore procedure).
+Schedule::command('iis:backup --keep=14')->dailyAt('01:00')->timezone(config('iis.timezone'))->withoutOverlapping();

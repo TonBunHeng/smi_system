@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\AttendanceController;
@@ -43,7 +44,7 @@ Route::middleware(['auth', 'active.role:admin'])->group(function () {
     Route::get('statistics', [StatisticsController::class, 'system'])->middleware('permission:analytics,view')->name('statistics.index');
     Route::get('institutional-reports', [ReportCenterController::class, 'index'])->middleware('permission:analytics,view')->name('institutional-reports.index');
     Route::get('institutional-reports/{report}/export', [ReportCenterController::class, 'export'])->middleware('permission:analytics,view')->name('institutional-reports.export');
-    Route::get('activities', [ResourceController::class, 'activities'])->middleware('permission:activity,view')->name('activities.index');
+    Route::get('activities', [ActivityController::class, 'index'])->middleware('permission:activity,view')->name('activities.index');
     Route::get('imports', [ImportController::class, 'index'])->middleware('permission:imports,view')->name('imports.index');
     Route::get('imports/{type}', [ImportController::class, 'template'])->middleware('permission:imports,view')->name('imports.template');
     Route::post('imports', [ImportController::class, 'store'])->middleware('permission:imports,create')->name('imports.store');

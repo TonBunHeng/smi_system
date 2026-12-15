@@ -1,5 +1,5 @@
 @use('App\Support\Khmer')
-@php($institution = \App\Models\Setting::get('system_name'))
+@php($institution = \App\Models\Setting::institution())
 <!doctype html>
 <html lang="{{ app()->getLocale() }}">
 <head>

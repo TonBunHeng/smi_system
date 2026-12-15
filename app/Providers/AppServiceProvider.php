@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Jobs\TelegramAlert;
 use App\Models\AcademicYear;
 use App\Models\Activity;
+use App\Models\Announcement;
 use App\Models\AppNotification;
 use App\Models\Attendance;
 use App\Models\Certificate;
@@ -13,6 +14,7 @@ use App\Models\Company;
 use App\Models\Department;
 use App\Models\Document;
 use App\Models\Evaluation;
+use App\Models\EvaluationCriterion;
 use App\Models\Major;
 use App\Models\Meeting;
 use App\Models\Program;
@@ -37,10 +39,14 @@ class AppServiceProvider extends ServiceProvider
         foreach ([Attendance::class, Certificate::class, Cohort::class, Company::class, Document::class,
             Evaluation::class, Meeting::class, Program::class, Registration::class, Report::class,
             RolePermission::class, Setting::class, User::class, SupervisorAssignment::class, AcademicYear::class,
-            Department::class, Major::class] as $model) {
-            foreach (['created', 'updated', 'deleted'] as $event) {
+            Department::class, Major::class, Announcement::class, EvaluationCriterion::class] as $model) {
+            $events = method_exists($model, 'restored') ? ['created', 'updated', 'deleted', 'restored', 'forceDeleted'] : ['created', 'updated', 'deleted'];
+            foreach ($events as $event) {
                 $model::$event(function ($item) use ($event) {
                     $action = $event;
+                    if ($event === 'deleted' && method_exists($item, 'isForceDeleting') && $item->isForceDeleting()) {
+                        return; // logged by forceDeleted
+                    }
                     if ($event === 'updated' && $item->wasChanged('status')) {
                         $action = 'status.'.$item->status;
                     }

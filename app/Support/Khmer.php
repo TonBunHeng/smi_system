@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Setting;
 use Carbon\Carbon;
 
 class Khmer
@@ -25,6 +26,9 @@ class Khmer
         }
         // Stored times are UTC; dates are shown as they fall in Cambodia (date-only values keep their day).
         $d = Carbon::parse($d)->timezone(config('iis.timezone'));
+        if (Setting::get('date_format') === 'numeric') {
+            return self::digits($d->format('d/m/Y'));
+        }
         if (app()->getLocale() === 'en') {
             return $d->format('d M Y');
         }

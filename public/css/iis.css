@@ -391,3 +391,10 @@ a.iis-account-text:hover strong { text-decoration: underline; }
 .iis-filter .iis-filter-actions { min-width: 0; }
 .iis-table-compact th, .iis-table-compact td { padding: 7px 10px; font-size: 13px; white-space: nowrap; }
 .iis-table tbody th { background: transparent; color: var(--iis-text); font-weight: 600; font-size: 13.5px; text-transform: none; letter-spacing: 0; }
+.iis-logo-field { display: flex; align-items: center; gap: 12px; }
+.iis-logo-field img { width: 48px; height: 48px; object-fit: contain; border: 1px solid var(--iis-border); border-radius: var(--iis-radius); background: #fff; }
+.iis-plain-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 13.5px; }
+.iis-changes summary { cursor: pointer; color: var(--iis-teal-dark); font-size: 13px; }
+.iis-changes table { margin-top: 6px; border-collapse: collapse; font-size: 12.5px; }
+.iis-changes th, .iis-changes td { padding: 3px 8px; border: 1px solid var(--iis-border); text-align: left; vertical-align: top; max-width: 260px; overflow-wrap: anywhere; background: #fff; }
+.iis-changes thead th { background: var(--iis-bg); }

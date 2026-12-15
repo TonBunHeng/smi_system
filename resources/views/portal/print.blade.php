@@ -15,7 +15,7 @@
 @endunless
 <article class="certificate @unless($certificate->isValid()) revoked @endunless">
   <x-icon name="cap" :size="58"/>
-  <p>{{ \App\Models\Setting::get('system_name') }}</p>
+  <p>{{ \App\Models\Setting::institution() }}</p>
   <h2>{{ __('Certificate of internship completion') }}</h2>
   <p>{{ __('Presented to') }}</p><h3>{{ $details['intern'] }}</h3>
   <p>{{ $details['cohort'] }}</p>
