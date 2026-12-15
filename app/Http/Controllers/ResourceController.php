@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Activity;
 use App\Models\AppNotification;
 use App\Models\Certificate;
-use App\Models\Cohort;
 use App\Models\Document;
 use App\Models\Registration;
 use App\Support\Status;
@@ -137,24 +136,5 @@ class ResourceController extends Controller
             ->latest('id')->paginate(40)->withQueryString();
 
         return view('portal.activities', ['items' => $items, 'actions' => Activity::distinct()->pluck('action')]);
-    }
-
-    public function analytics(Request $request)
-    {
-        $request->validate(['by' => 'nullable|in:company,department,academic_year', 'year' => 'nullable|string|max:90']);
-        $by = $request->by ?: 'company';
-        $placements = Registration::visibleTo($request->user())->with(['cohort', 'program.company', 'evaluation', 'attendance'])
-            ->when($request->filled('year'), fn ($q) => $q->whereHas('cohort', fn ($c) => $c->where('academic_year', $request->year)))->get();
-        $groups = $placements->groupBy(fn ($p) => match ($by) {
-            'department' => $p->cohort?->department ?? $p->program->department ?? '—',
-            'academic_year' => $p->cohort?->academic_year ?? '—',
-            default => $p->program->company->name,
-        })->map(fn ($rows) => [
-            'count' => $rows->count(), 'completed' => $rows->where('status', 'completed')->count(),
-            'hours' => round($rows->sum(fn ($p) => $p->attendance->sum('hours')), 1),
-            'grade' => $rows->avg(fn ($p) => $p->evaluation?->grade),
-        ])->sortByDesc('count');
-
-        return view('portal.analytics', ['groups' => $groups, 'by' => $by, 'years' => Cohort::distinct()->pluck('academic_year')]);
     }
 }

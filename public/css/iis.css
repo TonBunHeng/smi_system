@@ -383,3 +383,11 @@ a.iis-account-text:hover strong { text-decoration: underline; }
 @media (max-width: 1279.98px) { .iis-stats.iis-stats-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 575.98px) { .iis-stats.iis-stats-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .iis-stack > .iis-card, .iis-stack > form > .iis-card { margin-bottom: 0; }
+
+/* Report centre */
+.iis-report-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--iis-border); }
+.iis-report-head h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.iis-report-head p { margin: 2px 0 0; color: var(--iis-muted); font-size: 13px; }
+.iis-filter .iis-filter-actions { min-width: 0; }
+.iis-table-compact th, .iis-table-compact td { padding: 7px 10px; font-size: 13px; white-space: nowrap; }
+.iis-table tbody th { background: transparent; color: var(--iis-text); font-weight: 600; font-size: 13.5px; text-transform: none; letter-spacing: 0; }

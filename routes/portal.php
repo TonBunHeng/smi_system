@@ -11,8 +11,10 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PortalReportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProgressController;
+use App\Http\Controllers\ReportCenterController;
 use App\Http\Controllers\ResourceController;
 use App\Http\Controllers\SessionController;
+use App\Http\Controllers\StatisticsController;
 use App\Http\Controllers\WorkController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,7 +39,10 @@ Route::middleware(['auth', 'active.role:admin'])->group(function () {
     Route::post('attendance/records', [AttendanceController::class, 'store'])->middleware('permission:attendance,create')->name('attendance.store');
     Route::post('assignments/{placement}/cancel', [AssignmentController::class, 'cancel'])->middleware('permission:registrations,edit')->name('assignments.cancel');
     Route::post('assignments/{placement}/complete', [AssignmentController::class, 'complete'])->middleware(['permission:registrations,edit', 'permission:certificates,create'])->name('assignments.complete');
-    Route::get('analytics', [ResourceController::class, 'analytics'])->middleware('permission:analytics,view')->name('analytics.index');
+    Route::get('analytics', [StatisticsController::class, 'internships'])->middleware('permission:analytics,view')->name('analytics.index');
+    Route::get('statistics', [StatisticsController::class, 'system'])->middleware('permission:analytics,view')->name('statistics.index');
+    Route::get('institutional-reports', [ReportCenterController::class, 'index'])->middleware('permission:analytics,view')->name('institutional-reports.index');
+    Route::get('institutional-reports/{report}/export', [ReportCenterController::class, 'export'])->middleware('permission:analytics,view')->name('institutional-reports.export');
     Route::get('activities', [ResourceController::class, 'activities'])->middleware('permission:activity,view')->name('activities.index');
     Route::get('imports', [ImportController::class, 'index'])->middleware('permission:imports,view')->name('imports.index');
     Route::get('imports/{type}', [ImportController::class, 'template'])->middleware('permission:imports,view')->name('imports.template');
@@ -66,6 +71,8 @@ Route::middleware(['auth', 'active.role:admin,supervisor,intern'])->group(functi
     Route::get('messages/{contact}', [ChatController::class, 'feed'])->middleware('permission:communication,view')->name('messages.feed');
     Route::post('messages', [ChatController::class, 'send'])->middleware(['throttle:60,1', 'permission:communication,create'])->name('messages.send');
     Route::middleware('active.role:admin,supervisor')->group(function () {
+        Route::get('supervisor-reports', [ReportCenterController::class, 'index'])->middleware(['active.role:supervisor', 'permission:analytics,view'])->name('supervisor-reports.index');
+        Route::get('supervisor-reports/{report}/export', [ReportCenterController::class, 'export'])->middleware(['active.role:supervisor', 'permission:analytics,view'])->name('supervisor-reports.export');
         Route::get('progress', [ProgressController::class, 'index'])->middleware('permission:registrations,view')->name('progress.index');
         Route::post('calendar', [WorkController::class, 'schedule'])->middleware('permission:schedule,create')->name('calendar.store');
         Route::delete('calendar/{meeting}', [WorkController::class, 'cancel'])->middleware('permission:schedule,delete')->name('calendar.destroy');

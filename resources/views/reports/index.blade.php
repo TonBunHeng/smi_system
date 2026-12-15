@@ -6,8 +6,9 @@
 @section('page-head')
 <x-page-header :title="$title" :subtitle="__('Reports submitted by students, with the supervisor review status.')">
   <x-slot:actions>
-    <a class="iis-btn iis-btn-secondary" href="{{ route('reports.export', request()->query()) }}"><x-icon name="download" :size="16"/> {{ __('Export CSV') }}</a>
-    <button type="button" class="iis-btn iis-btn-secondary" onclick="window.print()"><x-icon name="file" :size="16"/> {{ __('Print / PDF') }}</button>
+    @foreach(\App\Support\Export::FORMATS as $format => $label)
+      <a class="iis-btn iis-btn-secondary" href="{{ route('reports.export', ['format' => $format] + request()->except(['page', 'format'])) }}" @if($format === 'pdf') target="_blank" rel="noopener" @endif><x-icon name="download" :size="16"/> {{ $label }}</a>
+    @endforeach
   </x-slot:actions>
 </x-page-header>
 @endsection

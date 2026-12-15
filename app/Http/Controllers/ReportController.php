@@ -4,9 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\Report;
+use App\Support\Export;
+use App\Support\Status;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class ReportController extends Controller
 {
@@ -55,20 +59,17 @@ class ReportController extends Controller
             'companies' => Company::orderBy('name')->get(['id', 'name'])]);
     }
 
-    public function export(Request $request)
+    public function export(Request $request): Response
     {
-        $rows = $this->filtered($request)->get();
+        $format = $request->validate(['format' => ['nullable', Rule::in(array_keys(Export::FORMATS))]])['format'] ?? 'csv';
+        $day = fn ($t) => $t?->timezone(config('iis.timezone'))->format('Y-m-d H:i');
+        $rows = $this->filtered($request)->get()->map(fn (Report $r) => [
+            $r->title ?: $r->heading, $r->type === 'final' ? __('Final report') : __('Weekly report'), $r->intern?->name, $r->intern?->student_id,
+            $r->company?->name, Status::label($r->status), $day($r->submitted_at),
+        ]);
 
-        return response()->streamDownload(function () use ($rows) {
-            $f = fopen('php://output', 'w');
-            fwrite($f, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel shows Khmer
-            fputcsv($f, ['Title', 'Intern', 'Company', 'Status', 'Submitted'], ',', '"', '');
-            $asText = static fn ($value) => preg_match('/^[\s]*[=+@-]/u', (string) $value) ? "'".$value : $value;
-            foreach ($rows as $r) {
-                fputcsv($f, [$asText($r->title), $asText($r->intern?->name), $asText($r->company?->name), $r->status, $r->submitted_at?->timezone(config('iis.timezone'))->format('Y-m-d H:i')], ',', '"', '');
-            }
-            fclose($f);
-        }, 'reports-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return Export::download($format, __('Student reports'),
+            [__('Title'), __('Type'), __('Student'), __('Student ID'), __('Company'), __('Status'), __('Submitted')], $rows->all());
     }
 
     public function approve(Request $request, Report $report): RedirectResponse
