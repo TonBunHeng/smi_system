@@ -105,16 +105,4 @@ class WorkController extends Controller
 
         return back()->with('success', __('Saved.'));
     }
-
-    public function inbox(Request $request)
-    {
-        return view('portal.inbox', ['items' => AppNotification::where('user_id', $request->user()->id)->latest('id')->paginate(30)]);
-    }
-
-    public function read(Request $request)
-    {
-        AppNotification::where('user_id', $request->user()->id)->whereNull('read_at')->update(['read_at' => now()]);
-
-        return back();
-    }
 }

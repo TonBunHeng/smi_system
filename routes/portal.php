@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ImportController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PortalReportController;
 use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\ResourceController;
@@ -78,7 +80,9 @@ Route::middleware(['auth', 'active.role:admin,supervisor,intern'])->group(functi
         Route::get('portal', [AssignmentController::class, 'index'])->name('portal.index');
         Route::get('submissions', [PortalReportController::class, 'index'])->middleware('permission:reports,view')->name('submissions.index');
         Route::post('submissions/{report}/review', [PortalReportController::class, 'review'])->middleware(['active.role:supervisor', 'permission:reports,edit'])->name('submissions.review');
-        Route::get('inbox', [WorkController::class, 'inbox'])->name('inbox.index');
-        Route::post('inbox/read', [WorkController::class, 'read'])->name('inbox.read');
+        Route::get('inbox', [NotificationController::class, 'index'])->name('inbox.index');
+        Route::post('inbox/read', [NotificationController::class, 'readAll'])->name('inbox.read');
+        Route::post('inbox/{notification}/read', [NotificationController::class, 'read'])->name('inbox.item');
+        Route::get('announcements/board', [AnnouncementController::class, 'board'])->name('announcements.board');
     });
 });

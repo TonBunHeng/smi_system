@@ -5,9 +5,8 @@
     $permissions ??= \App\Models\RolePermission::matrix($user->role);
     $navigation = \App\Support\Navigation::for(request());
     $alertsRoute = $user->isAdministrator() ? 'notifications.index' : 'inbox.index';
-    $unreadCount = $user->isAdministrator()
-        ? \App\Models\AppNotification::whereNull('user_id')->whereNull('read_at')->count()
-        : \App\Models\AppNotification::where('user_id', $user->id)->whereNull('read_at')->count();
+    $unreadCount = \App\Models\AppNotification::unreadCount($user);
+    $unreadMessages = $user->hasPermission('communication', 'view') ? $user->unreadMessageCount() : 0;
     $pageTitle = trim($__env->yieldContent('title')) ?: $name;
     $breadcrumbs = $navigation->breadcrumbs($pageTitle);
 @endphp
@@ -37,7 +36,8 @@
         @foreach($group['items'] as $item)
           <a href="{{ $item['url'] }}" @if($navigation->isCurrent($item)) aria-current="page" @endif>
             <x-icon :name="$item['icon']"/> <span>{{ $item['label'] }}</span>
-            @if(in_array($item['route'], ['notifications.index', 'inbox.index']) && $unreadCount)<span class="iis-nav-badge">{{ $unreadCount }}<span class="visually-hidden"> {{ __('unread') }}</span></span>@endif
+            @php($badge = match ($item['route']) { 'notifications.index', 'inbox.index' => $unreadCount, 'messages.index' => $unreadMessages, default => 0 })
+            @if($badge)<span class="iis-nav-badge">{{ \App\Support\Khmer::digits($badge) }}<span class="visually-hidden"> {{ __('unread') }}</span></span>@endif
           </a>
         @endforeach
       </div>

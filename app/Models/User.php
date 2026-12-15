@@ -60,6 +60,23 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Registration::class, 'supervisor_id');
     }
 
+    /** Active users this user may message: administrators, plus their students or supervisors. Administrators may message anyone. */
+    public function messageContacts(): Builder
+    {
+        $query = static::where('status', 'active')->whereKeyNot($this->id);
+        if (! $this->isAdministrator()) {
+            $peers = Registration::visibleTo($this)->select($this->isStudent() ? 'supervisor_id' : 'intern_id');
+            $query->where(fn ($q) => $q->administrators()->orWhereIn('id', $peers));
+        }
+
+        return $query;
+    }
+
+    public function unreadMessageCount(): int
+    {
+        return Message::where('to_user_id', $this->id)->whereNull('read_at')->whereIn('from_user_id', $this->messageContacts()->select('id'))->count();
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->role === Role::SuperAdmin->value;

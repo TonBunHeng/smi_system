@@ -178,7 +178,7 @@ class Navigation
             'Communication' => [
                 ['label' => 'Messages', 'route' => 'messages.index', 'module' => 'communication', 'icon' => 'mail'],
                 ['label' => 'Notifications', 'route' => 'notifications.index', 'icon' => 'bell'],
-                ['label' => 'Announcements', 'route' => 'announcements.index', 'module' => 'communication', 'icon' => 'alert'],
+                ['label' => 'Announcements', 'route' => 'announcements.index', 'module' => 'communication', 'icon' => 'megaphone', 'match' => ['announcements.edit']],
             ],
             'Reports & Analytics' => [
                 ['label' => 'Institutional Reports', 'route' => 'institutional-reports.index', 'module' => 'analytics', 'icon' => 'file'],
@@ -217,7 +217,7 @@ class Navigation
             ],
             'Communication' => [
                 ['label' => 'Messages', 'route' => 'messages.index', 'module' => 'communication', 'icon' => 'mail'],
-                ['label' => 'Announcements', 'route' => 'announcements.board', 'icon' => 'alert'],
+                ['label' => 'Announcements', 'route' => 'announcements.board', 'icon' => 'megaphone'],
                 ['label' => 'Notifications', 'route' => 'inbox.index', 'icon' => 'bell'],
                 ['label' => 'Settings', 'route' => 'profile.settings', 'icon' => 'settings'],
             ],
@@ -245,7 +245,7 @@ class Navigation
             ],
             'Communication' => [
                 ['label' => 'Messages', 'route' => 'messages.index', 'module' => 'communication', 'icon' => 'mail'],
-                ['label' => 'Announcements', 'route' => 'announcements.board', 'icon' => 'alert'],
+                ['label' => 'Announcements', 'route' => 'announcements.board', 'icon' => 'megaphone'],
                 ['label' => 'Notifications', 'route' => 'inbox.index', 'icon' => 'bell'],
                 ['label' => 'Settings', 'route' => 'profile.settings', 'icon' => 'settings'],
             ],

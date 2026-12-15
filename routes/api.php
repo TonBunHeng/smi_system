@@ -28,4 +28,5 @@ Route::middleware(['auth:sanctum', 'active.role:intern'])->group(function () {
     Route::get('attendance', [AttendanceController::class, 'index'])->middleware('permission:attendance,view');
     Route::post('attendance/{placement}/punch', [AttendanceController::class, 'punch'])->middleware('permission:attendance,create');
     Route::get('notifications', [InternApiController::class, 'notifications']);
+    Route::post('notifications/read', [InternApiController::class, 'readNotifications']);
 });

@@ -5,6 +5,7 @@ use App\Http\Controllers\Academic\CohortController;
 use App\Http\Controllers\Academic\DepartmentController;
 use App\Http\Controllers\Academic\MajorController;
 use App\Http\Controllers\Academic\StudentGroupController;
+use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\Assessment\CriterionController;
 use App\Http\Controllers\Assessment\ResultController;
@@ -88,6 +89,7 @@ Route::middleware(['auth', 'active.role:admin'])->group(function () {
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.readAll');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+    Route::resource('announcements', AnnouncementController::class)->except(['create', 'show'])->middleware('permission:communication');
 });
 
 // System administration is reserved for the Super Admin.

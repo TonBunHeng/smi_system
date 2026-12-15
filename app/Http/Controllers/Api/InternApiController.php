@@ -183,4 +183,11 @@ class InternApiController extends Controller
         return response()->json(['items' => AppNotification::where('user_id', $r->user()->id)->latest()->limit(50)->get()->map(fn ($n) => [
             'id' => $n->id, 'type' => $n->type, 'title' => $n->title, 'body' => $n->body, 'ago' => Khmer::since($n->created_at), 'read' => (bool) $n->read_at])]);
     }
+
+    public function readNotifications(Request $r): JsonResponse
+    {
+        AppNotification::markAllReadBy($r->user());
+
+        return response()->json(['message' => 'ok']);
+    }
 }
