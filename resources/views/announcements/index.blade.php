@@ -1,9 +1,8 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Support\Status')
 @use('App\Models\Announcement')
-@section('title', __('Announcements'))
-@section('page-head')
+<x-app-layout :title="__('Announcements')">
+<x-slot:header>
 <x-page-header :title="__('Announcements')" :subtitle="__('Notices for students, supervisors or administrators. Each audience is notified once, when the announcement is published.')">
   @if($access['create'])
     <x-slot:actions>
@@ -11,8 +10,7 @@
     </x-slot:actions>
   @endif
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <x-card flush>
   <x-slot:filters>
     <x-search-filter :placeholder="__('Title or message')">
@@ -79,4 +77,4 @@
 </form>
 </dialog>
 @endif
-@endsection
+</x-app-layout>

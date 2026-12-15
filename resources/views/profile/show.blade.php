@@ -1,12 +1,10 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
-@section('title', __('My Profile'))
-@section('page-head')
+<x-app-layout :title="__('My Profile')">
+<x-slot:header>
 <x-page-header :title="__('My Profile')" :subtitle="__('Your name, email and role are managed by the internship office. Contact them to change these details.')">
   <x-slot:actions><a class="iis-btn iis-btn-secondary" href="{{ route('profile.settings') }}"><x-icon name="settings" :size="16"/> {{ __('Account settings') }}</a></x-slot:actions>
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <div class="iis-grid iis-grid-aside">
   <div class="iis-stack">
     <x-card :title="__('Account')">
@@ -69,4 +67,4 @@
     </x-card>
   </form>
 </div>
-@endsection
+</x-app-layout>

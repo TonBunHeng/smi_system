@@ -1,11 +1,9 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Support\Status')
-@section('title', __('Dashboard'))
-@section('page-head')
+<x-app-layout :title="__('Dashboard')">
+<x-slot:header>
 <x-page-header :title="__('Welcome, :name', ['name' => $user->name])" :subtitle="collect([$user->student_id, $user->cohort?->label ?? $user->majorRecord?->name ?? $user->major])->filter()->implode(' · ') ?: null"/>
-@endsection
-@section('content')
+</x-slot:header>
 @if($todo)
   <div class="iis-alert iis-alert-info" role="status">
     <strong>{{ __('To do') }}</strong>
@@ -94,4 +92,4 @@
     </x-card>
   </div>
 </div>
-@endsection
+</x-app-layout>

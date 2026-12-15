@@ -145,6 +145,18 @@ class AdminAccessTest extends TestCase
         $this->assertSoftDeleted('companies', ['id' => $id]);
     }
 
+    public function test_the_page_shell_renders_its_parts_and_pushed_scripts(): void
+    {
+        $this->actingAs(User::where('role', 'admin')->firstOrFail());
+        $page = $this->get('/academic-years')->assertOk();
+        // Sidebar, header, main (default heading from the title) and footer, in that order.
+        $page->assertSeeInOrder(['class="iis-sidebar', 'class="iis-header', 'id="content"', '<h1>'.__('Academic Years').'</h1>', 'class="iis-footer'], false);
+        $page->assertSee('<title>'.__('Academic Years').' · ', false);
+        // A script pushed from inside <x-app-layout> is printed after the shared scripts.
+        $this->get('/users/create')->assertOk()
+            ->assertSeeInOrder(['bootstrap.bundle.min.js', 'Academic details apply to students only.', '</body>'], false);
+    }
+
     public function test_registration_requests_are_listed_and_decided_once(): void
     {
         $this->actingAs(User::where('role', 'admin')->firstOrFail());

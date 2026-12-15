@@ -1,5 +1,5 @@
-@extends('layouts.app') @section('title',__('Permissions')) @section('mainclass','pg-mod') @section('content')
 @use('App\Models\RolePermission','RP')
+<x-app-layout :title="__('Permissions')" :mainclass="'pg-mod'">
 <form class="mod-toolbar" method="get">
   <span class="muted">{{ __('Role permissions') }}:</span>
   <select aria-label="{{ __('Role') }}" name="role" onchange="this.form.submit()">@foreach(RP::ROLES as $k=>$v)<option value="{{ $k }}" @selected($role===$k)>{{ __($v) }}</option>@endforeach</select>
@@ -20,4 +20,4 @@
   </table></div>
   <div class="form-actions"><a class="btn-line" href="{{ route('permissions.index',['role'=>$role]) }}">{{ __('Cancel') }}</a><button class="btn-blue-sm">{{ __('Save') }}</button></div>
 </form>
-@endsection
+</x-app-layout>

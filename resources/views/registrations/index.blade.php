@@ -1,12 +1,10 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
-@section('title', __('Student Registrations'))
-@section('page-head')
+<x-app-layout :title="__('Student Registrations')">
+<x-slot:header>
 <x-page-header :title="__('Student Registrations')" :subtitle="__('Accounts created through the sign-up page wait here until an administrator approves them.')">
   <x-slot:actions><a class="iis-btn iis-btn-secondary" href="{{ route('registrations.applications') }}">{{ __('Student applications') }}</a></x-slot:actions>
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <nav aria-label="{{ __('Registration status') }}">
   <ul class="iis-tabs">
     @foreach(['pending' => __('Awaiting approval'), 'approved' => __('Approved'), 'rejected' => __('Rejected')] as $value => $label)
@@ -64,4 +62,4 @@
     </x-slot:footer>
   @endif
 </x-card>
-@endsection
+</x-app-layout>

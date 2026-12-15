@@ -83,4 +83,31 @@ A file can contain up to 500 data rows and must be at most 5 MB. All rows must v
 Send `{"login":"intern@example.com","password":"password"}` as JSON to `POST /api/login`. The login accepts email or student ID. Use `Authorization: Bearer <token>` on authenticated requests and `POST /api/logout` to revoke a token. Registration uses `POST /api/register` with name, email, optional student_id, password and password_confirmation. Provide registration_id for reports when a student has several active assignments.
 
 Run `php artisan route:list --path=api` for all endpoints, including contacts, messages and attendance. Run `php artisan test` for the in-memory SQLite test suite. The tests use simulated external delivery.
+
+## Page layout
+
+Signed-in pages use the `<x-app-layout>` component (`app/View/Components/AppLayout.php`). Its shell, `resources/views/layouts/app.blade.php`, includes one partial per region from `resources/views/layouts/partials`:
+
+| Partial | Contains |
+| --- | --- |
+| `sidebar` | Brand and the role-based navigation from `App\Support\Navigation` |
+| `header` | Menu toggle, breadcrumb, date, language switch, notifications and account |
+| `main` | Status messages, the page heading and the page content |
+| `footer` | System name |
+| `scripts` | Confirmation dialog and the `data-confirm`, `data-dialog` and `data-close` behaviour |
+
+A page passes its title, an optional heading slot and its content:
+
+```blade
+@use('App\Support\Khmer')
+<x-app-layout :title="__('Internship Programs')">
+<x-slot:header>
+  <x-page-header :title="__('Internship Programs')" :subtitle="__('Internship programs offered by partner companies.')"/>
+</x-slot:header>
+...page content...
+@push('scripts')<script>...</script>@endpush
+</x-app-layout>
+```
+
+Without the `header` slot, the page shows a heading with its title. Put `@use` and any `@php` block that the title needs above the component tag. Put `@push` blocks inside the component tag, because a push placed after the closing tag runs after the layout has already printed its stacks. Sign-in and registration pages still use `@extends('layouts.auth')`.
 # smi_system

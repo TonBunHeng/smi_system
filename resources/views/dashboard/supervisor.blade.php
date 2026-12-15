@@ -1,11 +1,9 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Support\Status')
-@section('title', __('Dashboard'))
-@section('page-head')
+<x-app-layout :title="__('Dashboard')">
+<x-slot:header>
 <x-page-header :title="__('Welcome, :name', ['name' => auth()->user()->name])" :subtitle="Khmer::date(now())"/>
-@endsection
-@section('content')
+</x-slot:header>
 <div class="iis-stats iis-stats-6">
   <x-stat :label="__('Assigned students')" :value="Khmer::digits($stats['students'])" :href="route('portal.index')"/>
   <x-stat :label="__('Checked in today')" :value="Khmer::digits($stats['present']).' / '.Khmer::digits($stats['students'])" :href="route('attendance.index')" tone="navy"/>
@@ -69,4 +67,4 @@
     </x-card>
   </div>
 </div>
-@endsection
+</x-app-layout>

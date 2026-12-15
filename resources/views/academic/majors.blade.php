@@ -1,6 +1,4 @@
-@extends('layouts.app')
-@section('title', __('Majors'))
-@section('content')
+<x-app-layout :title="__('Majors')">
 <div class="iis-grid iis-grid-aside">
   <x-card :title="__('Majors')" flush>
     <x-slot:filters>
@@ -50,4 +48,4 @@
   </form>
   @endif
 </div>
-@endsection
+</x-app-layout>

@@ -1,12 +1,10 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
-@section('title', __('Final Results'))
-@section('page-head')
+<x-app-layout :title="__('Final Results')">
+<x-slot:header>
 <x-page-header :title="__('Final Results')" :subtitle="__('The latest evaluation of each placement. The pass mark is :mark out of 100.', ['mark' => Khmer::digits($pass + 0)])">
   <x-slot:actions><button type="button" class="iis-btn iis-btn-secondary" onclick="window.print()"><x-icon name="file" :size="16"/> {{ __('Print / PDF') }}</button></x-slot:actions>
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <div class="iis-stats">
   <x-stat :label="__('Placements')" :value="Khmer::digits($summary['total'])"/>
   <x-stat :label="__('Passed')" :value="Khmer::digits($summary['passed'])" :href="route('results.index', array_merge(request()->query(), ['result' => 'passed']))"/>
@@ -59,4 +57,4 @@
     </table>
   </div>
 </x-card>
-@endsection
+</x-app-layout>

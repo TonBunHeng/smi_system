@@ -1,6 +1,4 @@
-@extends('layouts.app')
-@section('title',__('Programs'))
-@section('content')
+<x-app-layout :title="__('Programs')">
 <div class="record-grid">
 @forelse($programs as $program)
 <section class="box record">
@@ -20,4 +18,4 @@
     <div class="box record">{{ $item->program->title }} · {{ __($item->status) }}</div>
   @endunless
 @endforeach
-@endsection
+</x-app-layout>

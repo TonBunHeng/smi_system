@@ -1,10 +1,8 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
-@section('title', __('Announcements'))
-@section('page-head')
+<x-app-layout :title="__('Announcements')">
+<x-slot:header>
 <x-page-header :title="__('Announcements')" :subtitle="__('Notices from the internship office.')"/>
-@endsection
-@section('content')
+</x-slot:header>
 @forelse($items as $item)
   <article class="iis-card iis-notice" aria-labelledby="notice-{{ $item->id }}">
     <header class="iis-card-head">
@@ -20,4 +18,4 @@
   <x-card><x-empty :title="__('No announcements')" :message="__('Notices from the internship office will appear here.')"/></x-card>
 @endforelse
 {{ $items->links('pagination::bootstrap-5') }}
-@endsection
+</x-app-layout>

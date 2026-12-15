@@ -1,15 +1,13 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Support\Status')
-@section('title', __('Internship Programs'))
-@section('page-head')
+<x-app-layout :title="__('Internship Programs')">
+<x-slot:header>
 <x-page-header :title="__('Internship Programs')" :subtitle="__('Internship programs offered by partner companies.')">
   @if($access['create'])
     <x-slot:actions><button type="button" class="iis-btn" data-dialog="program-dialog"><x-icon name="plus" :size="16"/> {{ __('Add program') }}</button></x-slot:actions>
   @endif
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <div class="iis-stats">
   <x-stat :label="__('Open')" :value="Khmer::digits($stats['open'])" :href="route('programs.index', ['status' => 'open'])"/>
   <x-stat :label="__('Draft')" :value="Khmer::digits($stats['draft'])" :href="route('programs.index', ['status' => 'draft'])" tone="navy"/>
@@ -80,4 +78,4 @@
 </form>
 </dialog>
 @endif
-@endsection
+</x-app-layout>

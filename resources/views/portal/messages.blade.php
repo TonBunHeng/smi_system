@@ -1,9 +1,7 @@
-@extends('layouts.app')
-@section('title', __('Messages'))
-@section('page-head')
+<x-app-layout :title="__('Messages')">
+<x-slot:header>
 <x-page-header :title="__('Messages')" :subtitle="__('Conversations with your supervisor, students or the internship office.')"/>
-@endsection
-@section('content')
+</x-slot:header>
 @if($selected)
 <div class="iis-chat">
   <x-card flush :title="__('Contacts')">
@@ -31,7 +29,6 @@
 @else
   <x-card><x-empty :title="__('No contacts available.')" :message="__('You can message your supervisor, your students or the internship office once you have a placement.')"/></x-card>
 @endif
-@endsection
 @push('scripts')
 @if($selected)
 <script>
@@ -72,3 +69,4 @@ refresh();setInterval(refresh,2000);document.addEventListener('visibilitychange'
 </script>
 @endif
 @endpush
+</x-app-layout>

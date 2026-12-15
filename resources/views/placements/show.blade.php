@@ -1,4 +1,3 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @use('App\Services\InternshipLifecycle')
 @php
@@ -22,13 +21,12 @@
       $steps[] = [__('Cancelled'), $p->cancelled_at, $p->canceller?->name, $p->cancelled_reason, true];
   }
 @endphp
-@section('title', $p->intern->name)
-@section('page-head')
+<x-app-layout :title="$p->intern->name">
+<x-slot:header>
 <x-page-header :title="$p->intern->name" :subtitle="$p->program->title.' · '.$p->program->company->name">
   <x-slot:actions><x-status :value="$p->status"/></x-slot:actions>
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <div class="iis-stats">
   <x-stat :label="__('Days attended')" :value="Khmer::digits($days)"/>
   <x-stat :label="__('Hours')" :value="Khmer::digits($hours)"/>
@@ -146,4 +144,4 @@
     </x-card>
   </div>
 </div>
-@endsection
+</x-app-layout>

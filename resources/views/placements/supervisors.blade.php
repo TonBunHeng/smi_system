@@ -1,10 +1,8 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
-@section('title', __('Supervisor Assignments'))
-@section('page-head')
+<x-app-layout :title="__('Supervisor Assignments')">
+<x-slot:header>
 <x-page-header :title="__('Supervisor Assignments')" :subtitle="__('Assign or change the supervisor of each running placement. Every change is kept in the history.')"/>
-@endsection
-@section('content')
+</x-slot:header>
 @if($waiting)
   <div class="iis-alert iis-alert-warning" role="status">
     {{ trans_choice(':count placement is waiting for a supervisor.|:count placements are waiting for a supervisor.', $waiting, ['count' => Khmer::digits($waiting)]) }}
@@ -103,4 +101,4 @@
     </x-card>
   </div>
 </div>
-@endsection
+</x-app-layout>

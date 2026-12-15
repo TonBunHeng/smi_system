@@ -1,10 +1,8 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
-@section('title', __('Evaluation Criteria'))
-@section('page-head')
+<x-app-layout :title="__('Evaluation Criteria')">
+<x-slot:header>
 <x-page-header :title="__('Evaluation Criteria')" :subtitle="__('Supervisors score each active criterion. The grade out of 100 is the weighted share of each maximum score.')"/>
-@endsection
-@section('content')
+</x-slot:header>
 <div class="iis-grid iis-grid-aside">
   <x-card flush>
     <div class="iis-table-wrap">
@@ -43,4 +41,4 @@
   </form>
   @endif
 </div>
-@endsection
+</x-app-layout>

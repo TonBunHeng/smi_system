@@ -1,6 +1,4 @@
-@extends('layouts.app')
-@section('title',__('Excel import'))
-@section('content')
+<x-app-layout :title="__('Excel import')">
 @foreach($fields as $type=>$columns)
 <section class="box record">
   <div class="record-head">
@@ -16,4 +14,4 @@
 </section>
 @endforeach
 <p class="muted">{{ __('Imported records are pending. After approval, students use Forgot password to set a password.') }}</p>
-@endsection
+</x-app-layout>

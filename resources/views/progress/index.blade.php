@@ -1,11 +1,9 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @php($title = auth()->user()->isSupervisor() ? __('Internship Monitoring') : __('Student Progress'))
-@section('title', $title)
-@section('page-head')
+<x-app-layout :title="$title">
+<x-slot:header>
 <x-page-header :title="$title" :subtitle="__('Running placements: time elapsed, attendance, weekly reports and evaluation.')"/>
-@endsection
-@section('content')
+</x-slot:header>
 @if($attention)
   <div class="iis-alert iis-alert-warning" role="status">
     {{ trans_choice(':count placement needs attention.|:count placements need attention.', $attention, ['count' => Khmer::digits($attention)]) }}
@@ -49,4 +47,4 @@
     </table>
   </div>
 </x-card>
-@endsection
+</x-app-layout>

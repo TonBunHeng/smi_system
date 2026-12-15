@@ -1,4 +1,3 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
 @php
   $me = auth()->user();
@@ -6,15 +5,14 @@
   $active = $placements->filter->isActive();
   $time = fn ($at) => $at ? Khmer::digits($at->timezone($tz)->format('H:i')) : '—';
 @endphp
-@section('title', __('Attendance'))
-@section('page-head')
+<x-app-layout :title="__('Attendance')">
+<x-slot:header>
 <x-page-header :title="$me->isStudent() ? __('Attendance') : __('Attendance Management')" :subtitle="__('Times are shown in Phnom Penh time.')">
   @if($canAdd && $active->isNotEmpty())
     <x-slot:actions><button type="button" class="iis-btn" data-dialog="add-attendance"><x-icon name="plus" :size="16"/> {{ __('Add attendance record') }}</button></x-slot:actions>
   @endif
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 @if($active->isNotEmpty() && ! $me->isAdministrator())
   <div class="iis-grid" style="--cols: {{ min(3, $active->count()) }}">
     @foreach($active as $p)
@@ -156,4 +154,4 @@
   </form>
 </dialog>
 @endif
-@endsection
+</x-app-layout>

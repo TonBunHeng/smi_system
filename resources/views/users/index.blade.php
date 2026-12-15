@@ -1,19 +1,17 @@
-@extends('layouts.app')
 @php
   use App\Enums\Role;
   use App\Support\Khmer;
   $titles = ['intern' => __('Students'), 'supervisor' => __('Supervisors'), 'admin' => __('Administrators'), 'super_admin' => __('Administrators')];
   $title = $titles[$role] ?? __('User Accounts');
 @endphp
-@section('title', $title)
-@section('page-head')
+<x-app-layout :title="$title">
+<x-slot:header>
 <x-page-header :title="$title" :subtitle="trans_choice(':count account|:count accounts', $users->total(), ['count' => $users->total()])">
   @if($access['create'])
     <x-slot:actions><a class="iis-btn" href="{{ route('users.create', array_filter(['role' => $role])) }}"><x-icon name="plus" :size="16"/> {{ __('Add user') }}</a></x-slot:actions>
   @endif
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 <x-card flush>
   <x-slot:filters>
     <x-search-filter :placeholder="__('Name, email or student ID')">
@@ -68,4 +66,4 @@
     </x-slot:footer>
   @endif
 </x-card>
-@endsection
+</x-app-layout>

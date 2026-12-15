@@ -1,7 +1,6 @@
-@extends('layouts.app')
 @use('App\Support\Khmer')
-@section('title', $program->title)
-@section('page-head')
+<x-app-layout :title="$program->title">
+<x-slot:header>
 <x-page-header :title="$program->title" :subtitle="$program->company?->name">
   <x-slot:actions>
     @if($access['edit'])
@@ -14,8 +13,7 @@
     @endif
   </x-slot:actions>
 </x-page-header>
-@endsection
-@section('content')
+</x-slot:header>
 @error('program')<div class="iis-alert iis-alert-danger" role="alert">{{ $message }}</div>@enderror
 @if($program->status === 'open' && ! $accepting)
   <div class="iis-alert iis-alert-warning" role="status">{{ __('This program is open but is not accepting applications: it has ended, is full, or its company is not active.') }}</div>
@@ -72,4 +70,4 @@
     </dl>
   </x-card>
 </div>
-@endsection
+</x-app-layout>
