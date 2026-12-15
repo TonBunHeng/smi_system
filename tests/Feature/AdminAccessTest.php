@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Company;
+use App\Models\Program;
 use App\Models\Report;
 use App\Models\User;
 use Database\Seeders\StarterSeeder;
@@ -142,6 +143,27 @@ class AdminAccessTest extends TestCase
         $this->assertDatabaseHas('companies', $company);
         $this->delete("/companies/$id")->assertRedirect('/companies');
         $this->assertSoftDeleted('companies', ['id' => $id]);
+    }
+
+    public function test_an_admin_can_manage_programs(): void
+    {
+        $this->actingAs(User::where('role', 'admin')->firstOrFail());
+        $program = ['company_id' => 1, 'title' => 'Data Intern', 'department' => 'IT', 'slots' => 3, 'start_date' => '2027-01-04',
+            'end_date' => '2027-03-31', 'employment_type' => 'part_time', 'status' => 'draft'];
+        $this->post('/programs', $program)->assertRedirect();
+        $id = Program::where('title', 'Data Intern')->firstOrFail()->id;
+        $this->get("/programs/$id")->assertOk()->assertSee('Data Intern');
+        $this->get("/programs/$id/edit")->assertOk()->assertSee('Data Intern');
+        $this->get('/programs?q=Data&status=draft')->assertOk()->assertSee('Data Intern');
+        $this->get('/programs?status=closed')->assertOk()->assertDontSee('Data Intern');
+
+        $program['status'] = 'open';
+        $this->put("/programs/$id", $program)->assertRedirect("/programs/$id");
+        $this->assertDatabaseHas('programs', ['id' => $id, 'status' => 'open', 'employment_type' => 'part_time']);
+        $this->put("/programs/$id", ['end_date' => '2026-12-01'] + $program)->assertSessionHasErrors('end_date');
+
+        $this->delete("/programs/$id")->assertRedirect('/programs');
+        $this->assertSoftDeleted('programs', ['id' => $id]);
     }
 
     public function test_saved_permissions_restrict_reads_and_writes(): void
