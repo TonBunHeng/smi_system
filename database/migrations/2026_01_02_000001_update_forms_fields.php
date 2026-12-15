@@ -1,9 +1,11 @@
 <?php
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::table('companies', function (Blueprint $t) {
@@ -25,7 +27,7 @@ return new class extends Migration {
 
     public function down(): void
     {
-        Schema::table('users', fn (Blueprint $t) => $t->dropColumn(['avatar','last_login_at']));
+        Schema::table('users', fn (Blueprint $t) => $t->dropColumn(['avatar', 'last_login_at']));
         Schema::table('companies', fn (Blueprint $t) => $t->dropColumn(['logo', 'contact_email', 'max_interns']));
     }
 };

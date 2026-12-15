@@ -13,7 +13,7 @@
     <div class="reg-av" style="background:{{ $bg }};color:{{ $fg }}">{{ mb_substr($u->name,0,1) }}</div>
     <div class="reg-info">
       <div class="nm">{{ $u->name }}</div>
-      <div class="meta">{{ __('Registered as') }}: <span class="role-chip {{ $u->role }}">{{ ucfirst($u->role) }}</span></div>
+      <div class="meta">{{ __('Registered as') }}: <span class="role-chip {{ $u->role }}">{{ $u->role_label }}</span></div>
       <div class="meta">{{ $u->email }} · {{ __('Since') }} {{ Khmer::since($u->created_at) }}</div>
     </div>
     <div class="reg-actions">

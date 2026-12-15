@@ -33,7 +33,7 @@ class AccountController extends Controller
         $data = $request->validate(['token' => 'required|string', 'email' => 'required|email', 'password' => 'required|string|min:8|confirmed']);
         $loginRoute = 'login';
         $result = Password::reset($data, function (User $user, string $password) use (&$loginRoute) {
-            if ($user->role !== 'admin') {
+            if (! $user->isAdministrator()) {
                 $loginRoute = 'portal.login';
             }
             $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
@@ -56,7 +56,7 @@ class AccountController extends Controller
             event(new Verified($id));
         }
 
-        return redirect($request->user() ? '/' : ($id->role === 'admin' ? '/login' : '/portal/login'))->with('success', __('Email verified.'));
+        return redirect($request->user() ? '/' : ($id->isAdministrator() ? '/login' : '/portal/login'))->with('success', __('Email verified.'));
     }
 
     public function resend(Request $request)
@@ -70,7 +70,7 @@ class AccountController extends Controller
 
     public function preferences(Request $request)
     {
-        $prefs = $request->validate(['language' => 'sometimes|in:km,en', 'theme' => 'sometimes|in:light,dark']);
+        $prefs = $request->validate(['language' => 'sometimes|in:km,en']);
         $request->session()->put($prefs);
 
         return back();

@@ -7,12 +7,12 @@
 <form method="post" action="{{ route('permissions.update') }}" class="box">
   @csrf <input type="hidden" name="role" value="{{ $role }}">
   <div class="table-scroll" tabindex="0"><table class="pm">
-    <thead><tr><th style="text-align:left;width:30%">{{ __('Module') }}</th>@foreach(RP::ACTIONS as $a=>$l)<th>{{ __(ucfirst($a)) }}</th>@endforeach</tr></thead>
+    <thead><tr><th style="text-align:left;width:30%">{{ __('Module') }}</th>@foreach(RP::ACTIONS as $a=>$l)<th>{{ __($l) }}</th>@endforeach</tr></thead>
     <tbody>
     @foreach(RP::MODULES as $m=>$mLabel)
-      <tr><td>{{ __(ucfirst($m)) }}</td>
+      <tr><td>{{ __($mLabel) }}</td>
         @foreach(RP::ACTIONS as $a=>$l)
-          <td class="c" data-label="{{ __(ucfirst($a)) }}"><label class="tg"><input type="checkbox" aria-label="{{ __(ucfirst($m)) }} · {{ __(ucfirst($a)) }}" name="perm[{{ $m }}][{{ $a }}]" value="1" @checked($matrix[$m][$a])><span></span></label></td>
+          <td class="c" data-label="{{ __($l) }}"><label class="tg"><input type="checkbox" aria-label="{{ __($mLabel) }} · {{ __($l) }}" name="perm[{{ $m }}][{{ $a }}]" value="1" @checked($matrix[$m][$a])><span></span></label></td>
         @endforeach
       </tr>
     @endforeach

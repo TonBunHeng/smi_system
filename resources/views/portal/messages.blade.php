@@ -1,23 +1,36 @@
 @extends('layouts.app')
-@section('title',__('Messages'))
+@section('title', __('Messages'))
+@section('page-head')
+<x-page-header :title="__('Messages')" :subtitle="__('Conversations with your supervisor, students or the internship office.')"/>
+@endsection
 @section('content')
 @if($selected)
-<form method="get" class="mod-toolbar">
-  <select name="contact" aria-label="{{ __('Contact') }}" onchange="this.form.submit()">
-    @foreach($contacts as $person)<option value="{{ $person->id }}" @selected($selected->is($person))>{{ $person->name }} · {{ __(ucfirst($person->role)) }}</option>@endforeach
-  </select>
-</form>
-<section class="box">
-  <h2>{{ $selected->name }}</h2>
-  <div id="thread" role="log" aria-live="polite" data-feed="{{ route('messages.feed',$selected) }}"></div>
-  <p id="chat-error" role="alert" hidden>{{ __('Unable to connect. Retrying…') }}</p>
-  <form id="chat" class="entry" method="post" action="{{ route('messages.send') }}">
-    @csrf <input type="hidden" name="to_user_id" value="{{ $selected->id }}">
-    <input name="body" maxlength="2000" placeholder="{{ __('Write a message') }}" aria-label="{{ __('Write a message') }}" autocomplete="off" required>
-    <button class="btn-blue">{{ __('Send') }} <x-icon name="arrow-right"/></button>
-  </form>
-</section>
-@else <div class="empty-state">{{ __('No contacts available.') }}</div> @endif
+<div class="iis-chat">
+  <x-card flush :title="__('Contacts')">
+    <nav class="iis-contacts" aria-label="{{ __('Contacts') }}">
+      @foreach($contacts as $person)
+        <a href="{{ route('messages.index', ['contact' => $person->id]) }}" @if($selected->is($person)) aria-current="page" @endif>
+          <span class="iis-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($person->name, 0, 1)) }}</span>
+          <span class="iis-contact-text"><strong>{{ $person->name }}</strong><span>{{ $person->role_label }}</span></span>
+          @if($person->unread)<span class="iis-nav-badge">{{ \App\Support\Khmer::digits($person->unread) }}<span class="visually-hidden"> {{ __('unread') }}</span></span>@endif
+        </a>
+      @endforeach
+    </nav>
+  </x-card>
+  <x-card flush :title="$selected->name">
+    <div id="thread" class="iis-thread" role="log" aria-live="polite" aria-label="{{ __('Conversation with :name', ['name' => $selected->name]) }}" data-feed="{{ route('messages.feed', $selected) }}" tabindex="0"></div>
+    <p id="chat-error" class="iis-error px-3" role="alert" hidden>{{ __('Unable to connect. Retrying…') }}</p>
+    <form id="chat" class="iis-chat-entry" method="post" action="{{ route('messages.send') }}">
+      @csrf <input type="hidden" name="to_user_id" value="{{ $selected->id }}">
+      <label for="chat-body" class="visually-hidden">{{ __('Write a message') }}</label>
+      <textarea class="iis-textarea" id="chat-body" name="body" rows="2" maxlength="2000" placeholder="{{ __('Write a message') }}" required></textarea>
+      <button class="iis-btn">{{ __('Send') }} <x-icon name="arrow-right" :size="16"/></button>
+    </form>
+  </x-card>
+</div>
+@else
+  <x-card><x-empty :title="__('No contacts available.')" :message="__('You can message your supervisor, your students or the internship office once you have a placement.')"/></x-card>
+@endif
 @endsection
 @push('scripts')
 @if($selected)
@@ -54,6 +67,7 @@ form.addEventListener('submit',async event=>{
     await refresh();feed.scrollTop=feed.scrollHeight;
   }catch{warning.hidden=false}finally{button.disabled=false;input.focus()}
 });
+form.elements.body.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();form.requestSubmit()}});
 refresh();setInterval(refresh,2000);document.addEventListener('visibilitychange',refresh);
 </script>
 @endif

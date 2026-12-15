@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\RolePermission;
 use App\Models\User;
+use Database\Seeders\StarterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -14,7 +15,7 @@ class InternApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected string $seeder = \Database\Seeders\StarterSeeder::class;
+    protected string $seeder = StarterSeeder::class;
 
     public function test_login_and_token_revocation(): void
     {

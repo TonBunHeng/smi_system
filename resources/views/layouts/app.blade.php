@@ -1,113 +1,148 @@
 @php
+    $user = auth()->user();
     $name = \App\Models\Setting::get('system_name');
-    $admin = auth()->user();
-    $permissions ??= \App\Models\RolePermission::matrix($admin->role);
-    $managing = $admin->role==='admin';
-    $student = $admin->role==='intern';
-    $alertsRoute = $managing ? 'notifications.index' : 'inbox.index';
-    $unreadCount = \App\Models\AppNotification::where('user_id',$managing?null:$admin->id)->whereNull('read_at')->count();
-    $nav = [];
-    if ($managing) {
-        $nav = [
-            'dashboard'=>['grid','Dashboard'],
-            'users'=>['users','Users'],
-            'companies'=>['building','Companies'],
-            'registrations'=>['user-check','Registrations'],
-            'programs'=>['case','Programs'],
-            'academics'=>['cap','Academic cohorts'],
-        ];
-    } elseif ($student && $permissions['programs']['view']) {
-        $nav['opportunities']=['case','Programs'];
-    }
-    if ($permissions['registrations']['view'] || !$managing) $nav[$managing?'assignments':'portal']=['users','Assignments'];
-    $nav += [
-        'attendance'=>['clock','Attendance'],
-        'calendar'=>['calendar-check','Calendar'],
-        'evaluations'=>['checks','Evaluations'],
-        'documents'=>['file','Documents'],
-        'certificates'=>['cap','Certificates'],
-    ];
-    if ($permissions['reports']['view']) {
-        $nav[$managing?'reports':'submissions']=['file','Reports'];
-        if ($managing) $nav['analytics']=['chart','Analytics'];
-    }
-    $nav['messages']=['mail','Messages'];
-    $nav[$managing?'notifications':'inbox']=['bell','Notifications'];
-    if ($managing) $nav += [
-        'imports'=>['download','Excel import'],
-        'activities'=>['clock','Activity log'],
-        'permissions'=>['shield','Permissions'],
-        'settings'=>['settings','Settings'],
-    ];
+    $logo = \App\Models\Setting::get('logo');
+    $permissions ??= \App\Models\RolePermission::matrix($user->role);
+    $navigation = \App\Support\Navigation::for(request());
+    $alertsRoute = $user->isAdministrator() ? 'notifications.index' : 'inbox.index';
+    $unreadCount = \App\Models\AppNotification::unreadCount($user);
+    $unreadMessages = $user->hasPermission('communication', 'view') ? $user->unreadMessageCount() : 0;
+    $pageTitle = trim($__env->yieldContent('title')) ?: $name;
+    $breadcrumbs = $navigation->breadcrumbs($pageTitle);
 @endphp
 <!doctype html>
-<html lang="{{ app()->getLocale() }}" data-bs-theme="{{ session('theme','light') }}">
+<html lang="{{ app()->getLocale() }}" data-bs-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>@yield('title', $name) · {{ $name }}</title>
+  <title>{{ $pageTitle }} · {{ $name }}</title>
   <link rel="stylesheet" href="{{ asset('lib/bootstrap/bootstrap.min.css') }}">
-  <link href="{{ asset('css/app.css') }}" rel="stylesheet">
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
   <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/iis.css') }}">
+  @stack('head')
 </head>
 <body>
-<aside class="sidebar offcanvas-lg offcanvas-start" id="navigation" tabindex="-1" aria-label="{{ __('Menu') }}">
-  <div class="side-head">
-    @include('partials.brand')
-    <button type="button" class="nav-toggle" data-bs-dismiss="offcanvas" data-bs-target="#navigation" aria-label="{{ __('Close') }}"><x-icon name="close"/></button>
-  </div>
-  <nav>
-    @foreach($nav as $key => [$icon, $label])
-      @if($loop->first)<div class="group-label">{{ __('Main menu') }}</div>@endif
-      @if($key==='attendance')<div class="group-label">{{ __('Internship') }}</div>@endif
-      @if($key === 'messages')<div class="group-label">{{ __('Communication') }}</div>@endif
-      @if($key === 'imports')<div class="group-label">{{ __('System') }}</div>@endif
-      @continue(!($permissions[$key]['view'] ?? true))
-      @php($active = request()->routeIs($key, $key.'.*'))
-      <a href="{{ route($key === 'dashboard' ? $key : $key.'.index') }}" @if($active) aria-current="page" @endif>
-        <x-icon :name="$icon"/> {{ __($label) }}
-        @if(in_array($key,['notifications','inbox']) && $unreadCount)<span class="nav-badge">{{ $unreadCount }}</span>@endif
-      </a>
+<a class="visually-hidden-focusable" href="#content">{{ __('Skip to main content') }}</a>
+<aside class="iis-sidebar offcanvas-lg offcanvas-start" id="navigation" tabindex="-1" aria-label="{{ __('Main navigation') }}">
+  <a class="iis-brand" href="{{ route('dashboard') }}">
+    <span class="iis-brand-mark">@if($logo)<img src="{{ asset('storage/'.$logo) }}" alt="">@else<x-icon name="cap" :size="22"/>@endif</span>
+    <span class="iis-brand-text"><strong>{{ $name }}</strong><small>{{ __('Internship Information System') }}</small></span>
+  </a>
+  <nav class="iis-nav" aria-label="{{ __('Main navigation') }}">
+    @foreach($navigation->groups() as $group)
+      <div class="iis-nav-group" role="group" aria-labelledby="nav-group-{{ $loop->index }}">
+        <div class="iis-nav-label" id="nav-group-{{ $loop->index }}">{{ $group['label'] }}</div>
+        @foreach($group['items'] as $item)
+          <a href="{{ $item['url'] }}" @if($navigation->isCurrent($item)) aria-current="page" @endif>
+            <x-icon :name="$item['icon']"/> <span>{{ $item['label'] }}</span>
+            @php($badge = match ($item['route']) { 'notifications.index', 'inbox.index' => $unreadCount, 'messages.index' => $unreadMessages, default => 0 })
+            @if($badge)<span class="iis-nav-badge">{{ \App\Support\Khmer::digits($badge) }}<span class="visually-hidden"> {{ __('unread') }}</span></span>@endif
+          </a>
+        @endforeach
+      </div>
     @endforeach
   </nav>
-  @include('partials.preferences')
-  <form method="post" action="{{ route('logout') }}" class="logout">
-    @csrf
-    <button type="submit"><x-icon name="logout"/> {{ __('Sign out') }}</button>
-  </form>
+  <div class="iis-sidebar-foot">{{ __('Signed in as') }} {{ $user->role_label }}</div>
 </aside>
-<main class="main @yield('mainclass')">
-  <header class="topbar">
-    <button type="button" class="nav-toggle" data-bs-toggle="offcanvas" data-bs-target="#navigation" aria-controls="navigation" aria-label="{{ __('Menu') }}"><x-icon name="menu" :size="24"/></button>
-    <h1>@yield('title', $name)</h1>
-    <div class="today"><x-icon name="calendar-check" :size="17"/> {{ \App\Support\Khmer::date(now('Asia/Phnom_Penh')) }}</div>
-    <a class="alerts" href="{{ route($alertsRoute) }}" aria-label="{{ __('Notifications') }} ({{ $unreadCount }})">
-      <x-icon name="bell" :size="21"/>@if($unreadCount)<i></i>@endif
-    </a>
-    <div class="account">
-      @if($admin->avatar)<img src="{{ $admin->avatar_url }}" alt="">@else<span>{{ mb_strtoupper(mb_substr($admin->name, 0, 1)) }}</span>@endif
-      <div><strong>{{ $admin->name }}</strong><small>{{ __(ucfirst($admin->role)) }}</small></div>
+
+<div class="iis-main @yield('mainclass')">
+  <header class="iis-header">
+    <button type="button" class="iis-icon-btn iis-menu-toggle" data-bs-toggle="offcanvas" data-bs-target="#navigation" aria-controls="navigation" aria-label="{{ __('Open menu') }}"><x-icon name="menu" :size="20"/></button>
+    <nav class="iis-breadcrumb" aria-label="{{ __('Breadcrumb') }}">
+      <ol>
+        @foreach($breadcrumbs as $label => $url)
+          <li>@if($url && ! $loop->last)<a href="{{ $url }}">{{ $label }}</a>@else<span @if($loop->last) aria-current="page" @endif>{{ $label }}</span>@endif</li>
+        @endforeach
+      </ol>
+    </nav>
+    <div class="iis-header-tools">
+      <span class="iis-date">{{ \App\Support\Khmer::date(now(config('iis.timezone'))) }}</span>
+      <form method="post" action="{{ route('preferences') }}">
+        @csrf
+        <button class="iis-icon-btn" name="language" value="{{ app()->getLocale() === 'km' ? 'en' : 'km' }}" lang="{{ app()->getLocale() === 'km' ? 'en' : 'km' }}" title="{{ app()->getLocale() === 'km' ? 'English' : 'ខ្មែរ' }}">{{ app()->getLocale() === 'km' ? 'EN' : 'ខ្មែរ' }}</button>
+      </form>
+      <a class="iis-icon-btn" href="{{ route($alertsRoute) }}" aria-label="{{ __('Notifications') }} ({{ $unreadCount }} {{ __('unread') }})">
+        <x-icon name="bell" :size="18"/>@if($unreadCount)<span class="iis-dot"></span>@endif
+      </a>
+      <div class="iis-account">
+        @if($user->avatar)<img class="iis-avatar" src="{{ $user->avatar_url }}" alt="">@else<span class="iis-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>@endif
+        <a class="iis-account-text" href="{{ route('profile.show') }}" title="{{ __('My Profile') }}"><strong>{{ $user->name }}</strong><small>{{ $user->role_label }}</small></a>
+        <form method="post" action="{{ route('logout') }}">
+          @csrf
+          <button type="submit" class="iis-icon-btn" aria-label="{{ __('Sign out') }}" title="{{ __('Sign out') }}"><x-icon name="logout" :size="18"/></button>
+        </form>
+      </div>
     </div>
   </header>
-  <div class="workspace">
-    @if(session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
-    @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
-    @unless($admin->hasVerifiedEmail())
-      <form class="verify-note" action="{{ route('verification.send') }}" method="post">
-        @csrf <span><x-icon name="mail" :size="16"/> {{ __('Email unverified') }}</span>
-        <button>{{ __('Send verification link') }}</button>
-      </form>
+
+  <main class="iis-content workspace" id="content" tabindex="-1">
+    @if(session('success'))<div class="iis-alert iis-alert-success" role="status">{{ session('success') }}</div>@endif
+    @if($errors->any())
+      <div class="iis-alert iis-alert-danger" role="alert">
+        @if($errors->count() === 1){{ $errors->first() }}@else<ul>@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>@endif
+      </div>
+    @endif
+    @unless($user->hasVerifiedEmail())
+      <div class="iis-alert iis-alert-warning">
+        <span>{{ __('Email unverified') }}</span>
+        <form action="{{ route('verification.send') }}" method="post">@csrf<button class="iis-btn iis-btn-secondary iis-btn-sm">{{ __('Send verification link') }}</button></form>
+      </div>
     @endunless
+    @hasSection('page-head')
+      @yield('page-head')
+    @else
+      <x-page-header :title="$pageTitle"/>
+    @endif
     @yield('content')
-  </div>
-</main>
+  </main>
+  <footer class="iis-footer">{{ $name }} · {{ __('Internship Information System') }}</footer>
+</div>
+
+<dialog class="iis-dialog" id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+  <form method="dialog">
+    <h2 id="confirmTitle">{{ __('Please confirm') }}</h2>
+    <p id="confirmMessage"></p>
+    <div class="iis-form-actions">
+      <button class="iis-btn iis-btn-secondary" value="cancel" autofocus>{{ __('Cancel') }}</button>
+      <button class="iis-btn iis-btn-navy" value="confirm">{{ __('Confirm') }}</button>
+    </div>
+  </form>
+</dialog>
+
 <script src="{{ asset('lib/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script>
-document.addEventListener('submit',event=>{
-  if(event.target.dataset.confirm && !confirm(event.target.dataset.confirm))event.preventDefault();
-});
-const activeLink=document.querySelector('.sidebar [aria-current]');
-if(activeLink) activeLink.scrollIntoView({block:'nearest'});
+// Forms with data-confirm ask for confirmation in an accessible dialog before submitting.
+(() => {
+  const dialog = document.getElementById('confirmDialog');
+  let pending = null;
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    if (!form.dataset.confirm || form.dataset.confirmed) return;
+    event.preventDefault();
+    pending = {form, submitter: event.submitter};
+    document.getElementById('confirmMessage').textContent = form.dataset.confirm;
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else if (confirm(form.dataset.confirm)) dialog.dispatchEvent(new Event('close'));
+  });
+  dialog.addEventListener('close', () => {
+    if (pending && (dialog.returnValue === 'confirm' || typeof dialog.showModal !== 'function')) {
+      pending.form.dataset.confirmed = '1';
+      pending.form.requestSubmit(pending.submitter || undefined);
+    }
+    pending = null;
+    dialog.returnValue = '';
+  });
+  // Buttons with data-dialog open the dialog of that id; data-close inside a dialog closes it.
+  document.addEventListener('click', event => {
+    const opener = event.target.closest('[data-dialog]');
+    if (opener) document.getElementById(opener.dataset.dialog)?.showModal();
+    const closer = event.target.closest('dialog [data-close]');
+    if (closer) closer.closest('dialog').close();
+  });
+  document.querySelectorAll('dialog[data-open]').forEach(d => d.showModal());
+  document.querySelector('.iis-nav [aria-current]')?.scrollIntoView({block: 'nearest'});
+})();
 </script>
 @stack('scripts')
 </body>

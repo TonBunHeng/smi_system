@@ -1,25 +1,53 @@
-@extends('layouts.app') @section('title',__('Notifications')) @section('mainclass','pg-mod') @section('content')
+@extends('layouts.app')
 @use('App\Support\Khmer')
-@php $icons=['urgent'=>['clock','urgent'],'registration'=>['user-check','reg'],'report'=>['file','ok'],'company'=>['building','muted'],'info'=>['bell','muted']]; @endphp
-<div class="mod-toolbar">
-  <a class="chip {{ $filter==='all'?'on':'' }}" href="{{ route('notifications.index') }}">{{ __('All') }}</a>
-  <a class="chip {{ $filter==='unread'?'on':'' }}" href="{{ route('notifications.index',['filter'=>'unread']) }}">{{ __('Unread') }} · {{ $unread }}</a>
-  <a class="chip {{ $filter==='urgent'?'on':'' }}" href="{{ route('notifications.index',['filter'=>'urgent']) }}">{{ __('Urgent') }} · {{ $urgent }}</a>
-  <form class="ms-auto" method="post" action="{{ route('notifications.readAll') }}">@csrf<button class="btn-line"><x-icon name="checks" :size="16"/> {{ __('Mark all read') }}</button></form>
-</div>
-@forelse($groups as $label=>$items)
-  <div class="grp">{{ $label }}</div>
-  @foreach($items as $n)
-    @php [$ic,$cls]=$icons[$n->type] ?? $icons['info']; @endphp
-    <form method="post" action="{{ route('notifications.read',$n) }}">@csrf
-      <button class="notif n-{{ $cls }}">
-        <x-icon name="{{ $ic }}" :size="24"/>
-        <span class="grow"><span class="tt">{{ $n->title }}</span><span class="sub">{{ $n->body ? $n->body.' · ' : '' }}{{ Khmer::since($n->created_at) }}</span></span>
-        @unless($n->read_at)<i class="dot"></i>@endunless
-      </button>
-    </form>
-  @endforeach
-@empty
-  <p class="text-muted">{{ __('No notifications') }}</p>
-@endforelse
+@section('title', __('Notifications'))
+@section('page-head')
+<x-page-header :title="__('Notifications')" :subtitle="trans_choice(':count unread notification|:count unread notifications', $counts['unread'], ['count' => Khmer::digits($counts['unread'])])">
+  @if($counts['unread'])
+    <x-slot:actions>
+      <form method="post" action="{{ route($routes['all']) }}">@csrf<button class="iis-btn iis-btn-secondary"><x-icon name="checks" :size="16"/> {{ __('Mark all read') }}</button></form>
+    </x-slot:actions>
+  @endif
+</x-page-header>
+@endsection
+@section('content')
+@php
+  $icons = ['urgent' => 'clock', 'registration' => 'user-check', 'report' => 'file', 'company' => 'building', 'announcement' => 'megaphone'];
+  $tabs = ['all' => [__('All'), null], 'unread' => [__('Unread'), $counts['unread']], 'urgent' => [__('Urgent'), $counts['urgent']]];
+@endphp
+<nav aria-label="{{ __('Filter notifications') }}">
+  <ul class="iis-tabs">
+    @foreach($tabs as $value => [$label, $count])
+      <li><a href="{{ route($routes['index'], $value === 'all' ? [] : ['filter' => $value]) }}" @if($filter === $value) aria-current="page" @endif>{{ $label }}@if($count !== null)<span class="count">{{ Khmer::digits($count) }}</span>@endif</a></li>
+    @endforeach
+  </ul>
+</nav>
+<x-card flush>
+  @if($items->isEmpty())
+    <x-empty :title="__('No notifications')" :message="$filter === 'unread' ? __('You are up to date.') : null"/>
+  @else
+    <ul class="iis-feed">
+      @foreach($items as $item)
+        @php($read = $item->isRead())
+        <li @class(['unread' => ! $read, 'urgent' => $item->type === 'urgent'])>
+          <span class="iis-feed-icon" aria-hidden="true"><x-icon :name="$icons[$item->type] ?? 'bell'" :size="18"/></span>
+          <div class="iis-feed-text">
+            <strong>@unless($read)<span class="visually-hidden">{{ __('Unread') }}: </span>@endunless{{ $item->title }}</strong>
+            @if($item->body)<span>{{ $item->body }}</span>@endif
+            <time datetime="{{ $item->created_at->toIso8601String() }}" title="{{ Khmer::datetime($item->created_at) }}">{{ Khmer::since($item->created_at) }}</time>
+          </div>
+          @unless($read)
+            <form method="post" action="{{ route($routes['read'], $item) }}">@csrf<button class="iis-btn iis-btn-link iis-btn-sm">{{ __('Mark as read') }}<span class="visually-hidden">: {{ $item->title }}</span></button></form>
+          @endunless
+        </li>
+      @endforeach
+    </ul>
+  @endif
+  @if($items->hasPages())
+    <x-slot:footer>
+      <span>{{ __('Showing :from–:to of :total', ['from' => $items->firstItem(), 'to' => $items->lastItem(), 'total' => $items->total()]) }}</span>
+      {{ $items->links('pagination::bootstrap-5') }}
+    </x-slot:footer>
+  @endif
+</x-card>
 @endsection

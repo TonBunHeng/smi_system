@@ -1,52 +1,81 @@
-@extends('layouts.app') @section('title',__('Reports')) @section('mainclass','pg-mod') @section('content')
+@extends('layouts.app')
 @use('App\Support\Khmer')
-@php $max=max(1,$chart->max('value')); $statusLbl=['pending'=>__('Pending'),'approved'=>__('Approved'),'rejected'=>__('Rejected')]; @endphp
-<form class="mod-toolbar" method="get">
-  <select aria-label="{{ __('Period') }}" name="period" onchange="this.form.submit()">
-    @foreach(['month'=>__('This month'),'last'=>__('Last month'),'year'=>__('This year'),'all'=>__('All')] as $k=>$v)<option value="{{ $k }}" @selected(request('period','month')===$k)>{{ $v }}</option>@endforeach
-  </select>
-  <select aria-label="{{ __('Company') }}" name="company" onchange="this.form.submit()"><option value="">{{ __('All companies') }}</option>@foreach($companies as $c)<option value="{{ $c->id }}" @selected(request('company')==$c->id)>{{ $c->name }}</option>@endforeach</select>
-  <div class="ms-auto d-flex gap-2">
-    <button type="button" class="btn-line" onclick="window.print()"><x-icon name="file" :size="16"/> PDF</button>
-    <a class="btn-line" href="{{ route('reports.export',request()->query()) }}"><x-icon name="download" :size="16"/> Excel</a>
-  </div>
-</form>
-<div class="mcards c3">
-  <div class="mcard"><span>{{ __('Submitted reports') }}</span><strong>{{ $stats['total'] }}</strong></div>
-  <div class="mcard"><span>{{ __('Awaiting review') }}</span><strong class="t-warn">{{ $stats['pending'] }}</strong></div>
-  <div class="mcard"><span>{{ __('Completion rate') }}</span><strong class="t-ok">{{ $stats['rate'] }}</strong></div>
-</div>
-<div class="box mb-3">
-  <h2>{{ __('Reports over five months') }}</h2>
-  <div class="mbars">@foreach($chart as $i=>$c)<div class="mbar-col"><div class="mbar-val">{{ $c['value'] }}</div><div class="mbar {{ $loop->last?'cur':'' }}" style="height:{{ max(3,$c['value']/$max*100) }}%"></div></div>@endforeach</div>
-  <div class="mbar-labels">@foreach($chart as $c)<span>{{ $c['label'] }}</span>@endforeach</div>
-</div>
-<div class="box p-0">
-@forelse($reports as $r)
-  <div class="list-item">
-    <x-icon name="file" :size="22"/>
-    <div class="grow"><div>{{ $r->title }} · {{ $r->intern?->name }}</div><div class="sub">{{ $r->company?->name ?? '—' }} · {{ $r->submitted_at ? Khmer::since($r->submitted_at) : '—' }}</div></div>
-    <span class="tag tag-{{ $r->status }}">{{ $statusLbl[$r->status] ?? $r->status }}</span>
-    @if($access['edit'] && $r->status==='pending')
-      <form method="post" action="{{ route('reports.reject',$r) }}">@csrf<button class="btn-line sm">{{ __('Reject') }}</button></form>
-      <form method="post" action="{{ route('reports.approve',$r) }}">@csrf<button class="btn-blue-sm">{{ __('Approve') }}</button></form>
-    @endif
-    <button type="button" class="btn-line sm js-view" data-title="{{ $r->title }}" data-intern="{{ $r->intern?->name }}" data-company="{{ $r->company?->name }}" data-date="{{ $r->submitted_at ? Khmer::date($r->submitted_at) : '' }}" data-notes="{{ $r->notes }}" data-file="{{ $r->file ? asset('storage/'.$r->file) : '' }}">{{ __('View') }}</button>
-  </div>
-@empty
-  <div class="p-4 text-muted">—</div>
-@endforelse
-</div>
-<div class="modal fade si-confirm" id="viewModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-body" style="text-align:left">
-  <h5 class="si-confirm-title" id="vTitle" style="text-align:center"></h5>
-  <p class="mb-1"><b id="vIntern"></b> · <span id="vCompany"></span></p><p class="text-muted small" id="vDate"></p>
-  <p id="vNotes" style="white-space:pre-wrap"></p><a id="vFile" class="btn-line" target="_blank" hidden>{{ __('Download file') }}</a>
-  <div class="si-confirm-actions mt-3"><button type="button" class="btn si-btn-cancel-blue" data-bs-dismiss="modal">{{ __('Close') }}</button></div>
-</div></div></div></div>
+@use('App\Support\Status')
+@php($title = ['weekly' => __('Weekly Reports'), 'final' => __('Final Reports')][$type] ?? __('Reports'))
+@section('title', $title)
+@section('page-head')
+<x-page-header :title="$title" :subtitle="__('Reports submitted by students, with the supervisor review status.')">
+  <x-slot:actions>
+    @foreach(\App\Support\Export::FORMATS as $format => $label)
+      <a class="iis-btn iis-btn-secondary" href="{{ route('reports.export', ['format' => $format] + request()->except(['page', 'format'])) }}" @if($format === 'pdf') target="_blank" rel="noopener" @endif><x-icon name="download" :size="16"/> {{ $label }}</a>
+    @endforeach
+  </x-slot:actions>
+</x-page-header>
 @endsection
-@push('scripts')
-<script>
-const vm=new bootstrap.Modal(document.getElementById('viewModal')),g=id=>document.getElementById(id);
-document.querySelectorAll('.js-view').forEach(b=>b.onclick=()=>{g('vTitle').textContent=b.dataset.title;g('vIntern').textContent=b.dataset.intern;g('vCompany').textContent=b.dataset.company||'';g('vDate').textContent=b.dataset.date;g('vNotes').textContent=b.dataset.notes||'';g('vFile').hidden=!b.dataset.file;g('vFile').href=b.dataset.file||'#';vm.show();});
-</script>
-@endpush
+@section('content')
+<div class="iis-stats">
+  <x-stat :label="__('Submitted reports')" :value="Khmer::digits($stats['total'])"/>
+  <x-stat :label="__('Awaiting review')" :value="Khmer::digits($stats['pending'])" :tone="$stats['pending'] ? 'warning' : null" :href="route('reports.index', array_merge(request()->query(), ['status' => 'pending']))"/>
+  <x-stat :label="__('Approval rate')" :value="Khmer::digits($stats['rate'])" tone="info"/>
+</div>
+<x-card flush>
+  <x-slot:filters>
+    <x-search-filter :placeholder="__('Title, student name or ID')" :keep="['type']">
+      <div class="iis-field">
+        <label for="filter-status">{{ __('Status') }}</label>
+        <select class="iis-select" id="filter-status" name="status">
+          <option value="">{{ __('All statuses') }}</option>
+          @foreach(['pending', 'approved', 'rejected'] as $value)<option value="{{ $value }}" @selected(request('status') === $value)>{{ Status::label($value) }}</option>@endforeach
+        </select>
+      </div>
+      <div class="iis-field">
+        <label for="filter-period">{{ __('Period') }}</label>
+        <select class="iis-select" id="filter-period" name="period">
+          @foreach(['all' => __('All'), 'month' => __('This month'), 'last' => __('Last month'), 'year' => __('This year')] as $key => $label)<option value="{{ $key }}" @selected(request('period', 'all') === $key)>{{ $label }}</option>@endforeach
+        </select>
+      </div>
+      <div class="iis-field">
+        <label for="filter-company">{{ __('Company') }}</label>
+        <select class="iis-select" id="filter-company" name="company">
+          <option value="">{{ __('All companies') }}</option>
+          @foreach($companies as $c)<option value="{{ $c->id }}" @selected(request('company') == $c->id)>{{ $c->name }}</option>@endforeach
+        </select>
+      </div>
+    </x-search-filter>
+  </x-slot:filters>
+  <div class="iis-table-wrap">
+    <table class="iis-table stack">
+      <thead><tr>
+        <th scope="col">{{ __('Student') }}</th><th scope="col">{{ __('Report') }}</th><th scope="col">{{ __('Company') }}</th>
+        <th scope="col">{{ __('Submitted') }}</th><th scope="col">{{ __('Status') }}</th><th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th>
+      </tr></thead>
+      <tbody>
+      @forelse($reports as $r)
+        <tr>
+          <td data-label="{{ __('Student') }}">{{ $r->intern?->name }}<span class="sub">{{ $r->intern?->student_id }}</span></td>
+          <td data-label="{{ __('Report') }}"><a href="{{ route('reports.show', ['report' => $r, 'type' => $r->type]) }}">{{ $r->heading }}</a><span class="sub">{{ $r->title }}</span></td>
+          <td data-label="{{ __('Company') }}">{{ $r->company?->name ?? '—' }}</td>
+          <td data-label="{{ __('Submitted') }}">{{ Khmer::date($r->submitted_at) }}</td>
+          <td data-label="{{ __('Status') }}"><x-status :value="$r->status"/></td>
+          <td class="actions">
+            @if($access['edit'] && $r->status === 'pending')
+              <form method="post" action="{{ route('reports.approve', $r) }}" class="d-inline">@csrf<button class="iis-btn iis-btn-sm">{{ __('Approve') }}<span class="visually-hidden"> {{ $r->title }}</span></button></form>
+              <x-reason-action :action="route('reports.reject', $r)" :label="__('Reject')" :subject="$r->title" :required="false" :title="__('Reject report')" :message="__('The student sees this feedback and can revise the report.')"/>
+            @endif
+            <a class="iis-btn iis-btn-secondary iis-btn-sm" href="{{ route('reports.show', ['report' => $r, 'type' => $r->type]) }}">{{ __('View') }}<span class="visually-hidden"> {{ $r->title }}</span></a>
+          </td>
+        </tr>
+      @empty
+        <tr><td colspan="6"><x-empty :title="__('No reports in this list')" :message="__('Change the filters or the period.')"/></td></tr>
+      @endforelse
+      </tbody>
+    </table>
+  </div>
+  @if($reports->hasPages())
+    <x-slot:footer>
+      <span>{{ __('Showing :from–:to of :total', ['from' => $reports->firstItem(), 'to' => $reports->lastItem(), 'total' => $reports->total()]) }}</span>
+      {{ $reports->links('pagination::bootstrap-5') }}
+    </x-slot:footer>
+  @endif
+</x-card>
+@endsection

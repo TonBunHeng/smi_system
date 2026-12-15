@@ -2,65 +2,75 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AppNotification;
-use App\Models\Certificate;
 use App\Models\Cohort;
 use App\Models\Program;
 use App\Models\Registration;
 use App\Models\User;
+use App\Services\InternshipLifecycle;
 use App\Services\StudentWorkflow;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
+/** Internship placements: approved applications and direct placements, from assignment to completion. */
 class AssignmentController extends Controller
 {
-    public function academics()
-    {
-        return view('portal.academics', ['cohorts' => Cohort::withCount('registrations')->latest('id')->get()]);
-    }
+    public const FILTERS = ['approved', 'assigned', 'in_progress', 'completed', 'cancelled'];
 
-    public function saveCohort(Request $request, ?Cohort $cohort = null)
-    {
-        $fields = $request->validate(array_fill_keys((new Cohort)->getFillable(), 'required|string|max:90'));
-        if (Cohort::where($fields)->when($cohort, fn ($q) => $q->whereKeyNot($cohort->id))->exists()) {
-            return back()->withErrors(['batch' => __('This cohort already exists.')]);
-        }
-        ($cohort ?? new Cohort)->fill($fields)->save();
+    public function __construct(private InternshipLifecycle $lifecycle) {}
 
-        return back()->with('success', __('Saved.'));
-    }
-
-    public function deleteCohort(Cohort $cohort)
-    {
-        if ($cohort->registrations()->exists()) {
-            return back()->withErrors(['cohort' => __('This cohort is in use.')]);
-        }
-        $cohort->delete();
-
-        return back()->with('success', __('Deleted.'));
-    }
-
-    public function index(Request $request)
+    public function index(Request $request): View
     {
         $user = $request->user();
-        $admin = $user->role === 'admin';
-        $rows = Registration::visibleTo($user)->with(['program.company', 'intern', 'supervisor', 'cohort', 'certificate', 'evaluation'])
-            ->withExists(['reports as final_approved' => fn ($q) => $q->where('type', 'final')->where('status', 'approved')])
-            ->latest('id')->paginate(20);
+        $admin = $user->isAdministrator();
+        $status = in_array($request->query('status'), self::FILTERS, true) ? $request->query('status') : null;
+        $q = trim((string) $request->query('q', ''));
+        $rows = Registration::visibleTo($user)
+            ->with(['program.company', 'intern', 'supervisor', 'cohort', 'certificate', 'evaluation'])
+            ->withExists(['reports as final_approved' => fn ($x) => $x->where('type', 'final')->where('status', 'approved')])
+            ->when($status, fn ($x) => $x->where('registrations.status', $status))
+            ->when($admin && $q !== '', fn ($x) => $x->where(fn ($w) => $w
+                ->whereHas('intern', fn ($u) => $u->where('name', 'like', "%{$q}%")->orWhere('student_id', 'like', "%{$q}%"))
+                ->orWhereHas('program', fn ($p) => $p->where('title', 'like', "%{$q}%"))
+                ->orWhereHas('program.company', fn ($c) => $c->where('name', 'like', "%{$q}%"))))
+            ->orderByRaw("case when registrations.status in ('completed', 'cancelled') then 1 else 0 end")
+            ->latest('registrations.id')->paginate(20)->withQueryString();
         $people = fn ($role) => User::where('role', $role)->where('status', 'active')->orderBy('name')->get();
+        $form = $admin && $user->hasPermission('registrations', 'edit');
 
-        return view('portal.assignments', [
-            'rows' => $rows, 'admin' => $admin, 'students' => $admin ? $people('intern') : [],
-            'supervisors' => $admin ? $people('supervisor') : [],
-            'programs' => $admin ? Program::with('company')->orderBy('title')->get() : [],
-            'cohorts' => $admin ? Cohort::latest('id')->get() : [],
+        return view('placements.index', [
+            'rows' => $rows, 'admin' => $admin, 'status' => $status, 'form' => $form,
+            'students' => $form ? $people('intern') : collect(), 'supervisors' => $form ? $people('supervisor') : collect(),
+            'programs' => $form ? Program::with('company')->orderBy('title')->get() : collect(),
+            'cohorts' => $form ? Cohort::latest('id')->get() : collect(),
         ]);
     }
 
-    public function assign(Request $request)
+    public function show(Request $request, Registration $placement): View
+    {
+        $user = $request->user();
+        if (! $user->isAdministrator()) {
+            $placement->authorizeAccess($user);
+        }
+        $placement->load(['program.company', 'intern.majorRecord', 'supervisor', 'cohort', 'certificate', 'evaluation',
+            'reviewer', 'verifier', 'canceller', 'supervisorAssignments.supervisor', 'supervisorAssignments.assigner']);
+        $attendance = $placement->attendance()->get();
+
+        return view('placements.show', [
+            'placement' => $placement,
+            'hours' => round($attendance->sum('hours'), 1), 'days' => $attendance->count(),
+            'reports' => $placement->reports()->selectRaw('type, status, count(*) as total')->groupBy('type', 'status')->get(),
+            'documents' => $placement->documents()->count(),
+            'supervisors' => $user->isAdministrator() ? User::where('role', 'supervisor')->where('status', 'active')->orderBy('name')->get() : collect(),
+            'canEdit' => $user->isAdministrator() && $user->hasPermission('registrations', 'edit'),
+        ]);
+    }
+
+    /** Place a student directly (or confirm an application) and assign the supervisor in one step. */
+    public function assign(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'program_id' => 'required|integer|exists:programs,id',
@@ -68,48 +78,44 @@ class AssignmentController extends Controller
             'supervisor_id' => ['required', 'integer', Rule::exists('users', 'id')->where('role', 'supervisor')->where('status', 'active')],
             'cohort_id' => 'nullable|integer|exists:cohorts,id',
         ]);
-        DB::transaction(function () use ($data) {
+        $actor = $request->user();
+        $placement = DB::transaction(function () use ($data, $actor) {
             $program = Program::lockForUpdate()->findOrFail($data['program_id']);
             $record = Registration::lockForUpdate()->firstOrNew(['program_id' => $program->id, 'intern_id' => $data['intern_id']]);
-            if ($record->status === 'completed') {
-                throw ValidationException::withMessages(['program_id' => __('Assignment has ended.')]);
+            if (in_array($record->status, ['completed', 'cancelled'], true)) {
+                throw ValidationException::withMessages(['program_id' => __('This placement has ended. It cannot be assigned again.')]);
             }
-            if ($record->status !== 'approved' && ! $program->available()) {
+            if (! $record->isActive() && ! $program->available()) {
                 throw ValidationException::withMessages(['program_id' => __('Program unavailable or full.')]);
             }
-            $record->fill($data + ['status' => 'approved', 'applied_at' => $record->applied_at ?? today()])->save();
-            foreach ([$record->intern_id, $record->supervisor_id] as $id) {
-                AppNotification::notifyUser($id, 'registration', __('Assignment updated').' · '.$program->title);
+            if (! $record->exists) {
+                $record->fill(['status' => 'pending', 'applied_at' => today(config('iis.timezone'))])->save();
             }
+            if (! $record->isActive()) {
+                $this->lifecycle->approve($record, $actor);
+            }
+            $record->refresh()->update(['cohort_id' => $data['cohort_id'] ?? $record->cohort_id]);
+            $this->lifecycle->assignSupervisor($record, User::findOrFail($data['supervisor_id']), $actor);
+
+            return $record;
         });
 
-        return back()->with('success', __('Assignment updated'));
+        return redirect()->route('placements.show', $placement)->with('success', __('Assignment updated'));
     }
 
-    public function complete(Registration $placement)
+    public function complete(Request $request, Registration $placement): RedirectResponse
     {
-        $certificate = DB::transaction(function () use ($placement) {
-            $p = Registration::lockForUpdate()->findOrFail($placement->id);
-            if ($p->certificate) {
-                return $p->certificate;
-            }
-            if ($p->status !== 'approved' || ! $p->supervisor_id || ! $p->evaluation ||
-                ! $p->reports()->where(['type' => 'final', 'status' => 'approved'])->exists() ||
-                $p->attendance()->whereNull('checked_out')->exists()) {
-                throw ValidationException::withMessages(['assignment' => __('Assign a supervisor, close attendance, evaluate and approve a final report first.')]);
-            }
-            $p->update(['completed_at' => now(), 'status' => 'completed']);
-            $cert = Certificate::create(['registration_id' => $p->id, 'serial' => Str::uuid()->toString(), 'details' => [
-                'intern' => $p->intern->name, 'supervisor' => $p->supervisor->name, 'program' => $p->program->title,
-                'company' => $p->program->company->name, 'grade' => $p->evaluation->grade, 'cohort' => $p->cohort?->label,
-                'hours' => round($p->attendance->sum('hours'), 2),
-            ]]);
-            AppNotification::notifyUser($p->intern_id, 'info', __('Certificate issued'));
-
-            return $cert;
-        });
+        $certificate = $this->lifecycle->complete($placement, $request->user());
 
         return redirect()->route('certificates.print', $certificate);
+    }
+
+    public function cancel(Request $request, Registration $placement): RedirectResponse
+    {
+        $data = $request->validate(['reason' => 'required|string|max:1000']);
+        $this->lifecycle->cancel($placement, $request->user(), $data['reason']);
+
+        return redirect()->route('placements.show', $placement)->with('success', __('Placement cancelled. Its records are kept.'));
     }
 
     public function programs(Request $request)
@@ -124,6 +130,6 @@ class AssignmentController extends Controller
     {
         app(StudentWorkflow::class)->apply($request->user(), $program);
 
-        return back()->with('success',__('Application sent.'));
+        return back()->with('success', __('Application sent.'));
     }
 }

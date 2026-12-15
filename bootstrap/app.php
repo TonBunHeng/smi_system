@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\Preferences;
 use App\Http\Middleware\RequireActiveRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -15,8 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [\App\Http\Middleware\Preferences::class]);
-        $middleware->redirectGuestsTo(fn(Request $r) => $r->is('attendance/*/scan','portal','submissions') ? route('portal.login') : route('login'));
+        $middleware->web(append: [Preferences::class]);
+        $middleware->redirectGuestsTo(fn (Request $r) => $r->is('attendance/*/scan', 'portal', 'submissions') ? route('portal.login') : route('login'));
         $middleware->alias([
             'active.role' => RequireActiveRole::class,
             'permission' => CheckPermission::class,

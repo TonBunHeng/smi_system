@@ -1,28 +1,70 @@
-@extends('layouts.app') @section('title',__('Internship applications')) @section('mainclass','pg-regs') @section('content')
+@extends('layouts.app')
 @use('App\Support\Khmer')
-<div class="mb-2 ms-2"><a class="back-btn" style="margin-bottom:18px" href="{{ route('registrations.index') }}"><x-icon name="arrow-left" :size="18"/> {{ __('Account registrations') }}</a></div>
-<div class="tabs">
-  <a class="{{ $tab==='pending'?'on':'' }}" href="{{ route('registrations.applications',['tab'=>'pending']) }}">{{ __('Awaiting approval') }}</a>
-  <a class="{{ $tab==='approved'?'on':'' }}" href="{{ route('registrations.applications',['tab'=>'approved']) }}">{{ __('Approved') }}</a>
-  <a class="{{ $tab==='rejected'?'on':'' }}" href="{{ route('registrations.applications',['tab'=>'rejected']) }}">{{ __('Rejected') }}</a>
-</div>
-@forelse($rows as $r)
-  <div class="reg-row">
-    <div class="reg-av" style="background:#dbeafe;color:#2563eb">{{ mb_substr($r->intern?->name ?? '?',0,1) }}</div>
-    <div class="reg-info">
-      <div class="nm">{{ $r->intern?->name }}</div>
-      <div class="meta">{{ __('Applications') }}: <b><a href="{{ route('registrations.show',$r) }}">{{ $r->program?->title }}</a></b> · {{ $r->program?->company?->name }}</div>
-      <div class="meta">{{ $r->intern?->email }} · {{ __('Since') }} {{ Khmer::since($r->created_at) }}</div>
-    </div>
-    @if($access['edit'])
-    <div class="reg-actions">
-      @if($tab==='approved')<a class="view" href="{{ route('assignments.index',['student'=>$r->intern_id,'program'=>$r->program_id,'supervisor'=>$r->supervisor_id,'cohort'=>$r->cohort_id]) }}">{{ __('Assign') }}</a>@endif
-      @if($tab!=='rejected' && !$r->supervisor_id)<form method="post" action="{{ route('registrations.applications.reject',$r) }}">@csrf<button class="rej">{{ __('Reject') }}</button></form>@endif
-      @if($tab!=='approved')<form method="post" action="{{ route('registrations.applications.approve',$r) }}">@csrf<button class="ok">{{ __('Approve') }}</button></form>@endif
-    </div>
-    @endif
+@use('App\Support\Status')
+@section('title', __('Internship Applications'))
+@section('page-head')
+<x-page-header :title="__('Internship Applications')" :subtitle="__('Review applications sent from the student portal and the mobile app.')"/>
+@endsection
+@section('content')
+<nav aria-label="{{ __('Application status') }}">
+  <ul class="iis-tabs">
+    @foreach(\App\Http\Controllers\ApplicationController::TABS as $value)
+      <li><a href="{{ route('registrations.applications', ['tab' => $value]) }}" @if($tab === $value) aria-current="page" @endif>{{ Status::label($value) }}<span class="count">{{ Khmer::digits($counts[$value] ?? 0) }}</span></a></li>
+    @endforeach
+  </ul>
+</nav>
+<x-card flush>
+  <x-slot:filters>
+    <x-search-filter :placeholder="__('Student, student ID or program')" :keep="['tab']"/>
+  </x-slot:filters>
+  <div class="iis-table-wrap">
+    <table class="iis-table stack">
+      <thead><tr>
+        <th scope="col">{{ __('Student') }}</th><th scope="col">{{ __('Program') }}</th><th scope="col">{{ __('Applied on') }}</th>
+        <th scope="col">{{ $tab === 'cancelled' ? __('Reason') : ($tab === 'rejected' ? __('Decision') : __('Status')) }}</th>
+        <th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th>
+      </tr></thead>
+      <tbody>
+      @forelse($rows as $r)
+        <tr>
+          <td data-label="{{ __('Student') }}"><a href="{{ route('placements.show', $r) }}">{{ $r->intern?->name }}</a><span class="sub">{{ collect([$r->intern?->student_id, $r->intern?->majorRecord?->name ?? $r->intern?->major])->filter()->implode(' · ') ?: $r->intern?->email }}</span></td>
+          <td data-label="{{ __('Program') }}">{{ $r->program?->title }}<span class="sub">{{ $r->program?->company?->name }}</span></td>
+          <td data-label="{{ __('Applied on') }}">{{ Khmer::date($r->applied_at ?? $r->created_at) }}</td>
+          <td data-label="{{ __('Status') }}">
+            @if($tab === 'cancelled')
+              {{ $r->cancelled_reason ?: '—' }}<span class="sub">{{ Khmer::date($r->cancelled_at) }}</span>
+            @elseif($tab === 'rejected')
+              {{ $r->reviewer?->name ?? '—' }}<span class="sub">{{ Khmer::date($r->reviewed_at) }}</span>
+            @else
+              <x-status :value="$r->status"/>
+            @endif
+          </td>
+          <td class="actions">
+            @if($access['edit'])
+              @if($tab === 'pending')
+                <form method="post" action="{{ route('registrations.applications.review', $r) }}" class="d-inline">@csrf<button class="iis-btn iis-btn-secondary iis-btn-sm">{{ __('Start review') }}<span class="visually-hidden"> {{ $r->intern?->name }}</span></button></form>
+              @endif
+              @if(in_array($tab, ['pending', 'under_review', 'rejected']))
+                <form method="post" action="{{ route('registrations.applications.approve', $r) }}" class="d-inline" data-confirm="{{ __('Approve the application of :name for :program?', ['name' => $r->intern?->name, 'program' => $r->program?->title]) }}">@csrf<button class="iis-btn iis-btn-sm">{{ __('Approve') }}<span class="visually-hidden"> {{ $r->intern?->name }}</span></button></form>
+              @endif
+              @if(in_array($tab, ['pending', 'under_review']))
+                <x-reason-action :action="route('registrations.applications.reject', $r)" :label="__('Reject')" :subject="$r->intern?->name" :required="false"
+                  :title="__('Reject application')" :message="__('The student is notified. The reason is kept with the application.')"/>
+              @endif
+            @endif
+          </td>
+        </tr>
+      @empty
+        <tr><td colspan="5"><x-empty :title="__('No applications in this list')"/></td></tr>
+      @endforelse
+      </tbody>
+    </table>
   </div>
-@empty
-  <div class="empty-state"><x-icon name="file" :size="32"/><p>{{ __('No requests in this list') }}</p></div>
-@endforelse
+  @if($rows->hasPages())
+    <x-slot:footer>
+      <span>{{ __('Showing :from–:to of :total', ['from' => $rows->firstItem(), 'to' => $rows->lastItem(), 'total' => $rows->total()]) }}</span>
+      {{ $rows->links('pagination::bootstrap-5') }}
+    </x-slot:footer>
+  @endif
+</x-card>
 @endsection

@@ -1,62 +1,89 @@
 <?php
+
 namespace App\Http\Controllers;
-use App\Models\{AppNotification,Company,Report};
-use App\Support\Khmer;
-use Illuminate\Http\Request;
-use Illuminate\View\View;
+
+use App\Models\Company;
+use App\Models\Report;
+use App\Support\Export;
+use App\Support\Status;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class ReportController extends Controller
 {
+    public const PERIODS = ['all', 'month', 'last', 'year'];
+
     private function filtered(Request $r)
     {
-        $period = $r->query('period', 'month');
-        $q = Report::with(['intern', 'company'])->where('status', '!=', 'draft')->latest('submitted_at');
+        $period = in_array($r->query('period'), self::PERIODS, true) ? $r->query('period') : 'all';
+        $q = Report::with(['intern', 'company', 'registration.program'])->where('status', '!=', 'draft')->latest('submitted_at');
+        // submitted_at is stored in UTC; the periods follow Cambodian calendar months.
+        $now = now(config('iis.timezone'));
+        $range = fn ($start, $end) => $q->whereBetween('submitted_at', [$start->utc(), $end->utc()]);
         match ($period) {
-            'month' => $q->whereBetween('submitted_at', [now()->startOfMonth(), now()->endOfMonth()]),
-            'last' => $q->whereBetween('submitted_at', [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()]),
-            'year' => $q->whereYear('submitted_at', now()->year),
+            'month' => $range($now->copy()->startOfMonth(), $now->copy()->endOfMonth()),
+            'last' => $range($now->copy()->subMonthNoOverflow()->startOfMonth(), $now->copy()->subMonthNoOverflow()->endOfMonth()),
+            'year' => $range($now->copy()->startOfYear(), $now->copy()->endOfYear()),
             default => null,
         };
-        if ($r->filled('company')) $q->where('company_id', $r->query('company'));
+        if ($r->filled('company')) {
+            $q->where('company_id', $r->query('company'));
+        }
+        if (in_array($r->query('type'), ['weekly', 'final'], true)) {
+            $q->where('type', $r->query('type'));
+        }
+        if (in_array($r->query('status'), ['pending', 'approved', 'rejected'], true)) {
+            $q->where('status', $r->query('status'));
+        }
+        if ($term = trim((string) $r->query('q', ''))) {
+            $q->where(fn ($w) => $w->where('title', 'like', "%{$term}%")
+                ->orWhereHas('intern', fn ($u) => $u->where('name', 'like', "%{$term}%")->orWhere('student_id', 'like', "%{$term}%")));
+        }
+
         return $q;
     }
 
     public function index(Request $request): View
     {
-        $reports = $this->filtered($request)->get();
-        $total = $reports->count();
-        $stats = ['total' => $total, 'pending' => $reports->where('status', 'pending')->count(),
-                  'rate' => $total ? round($reports->where('status', 'approved')->count() / $total * 100) . '%' : '-'];
-        $chart = collect(range(4, 0))->map(function ($i) {
-            $m = now()->startOfMonth()->subMonths($i);
-            return ['label' => (app()->getLocale()==='en'?$m->format('M'):Khmer::MONTHS[$m->month]), 'value' => Report::whereYear('submitted_at', $m->year)->whereMonth('submitted_at', $m->month)->count()];
-        });
-        return view('reports.index', ['reports' => $reports, 'stats' => $stats, 'chart' => $chart,
+        $base = $this->filtered($request);
+        $counts = (clone $base)->reorder()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $total = $counts->sum();
+        $stats = ['total' => $total, 'pending' => $counts['pending'] ?? 0,
+            'rate' => $total ? round(($counts['approved'] ?? 0) / $total * 100).'%' : '—'];
+
+        return view('reports.index', ['reports' => $base->paginate(25)->withQueryString(), 'stats' => $stats,
+            'type' => in_array($request->query('type'), ['weekly', 'final'], true) ? $request->query('type') : null,
             'companies' => Company::orderBy('name')->get(['id', 'name'])]);
     }
 
-    public function export(Request $request)
+    public function export(Request $request): Response
     {
-        $rows = $this->filtered($request)->get();
-        return response()->streamDownload(function () use ($rows) {
-            $f = fopen('php://output', 'w'); fwrite($f, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel shows Khmer
-            fputcsv($f, ['Title', 'Intern', 'Company', 'Status', 'Submitted'], ',', '"', '');
-            $asText = static fn ($value) => preg_match('/^[\s]*[=+@-]/u', (string) $value) ? "'".$value : $value;
-            foreach ($rows as $r) fputcsv($f, [$asText($r->title), $asText($r->intern?->name), $asText($r->company?->name), $r->status, $r->submitted_at?->timezone('Asia/Phnom_Penh')->format('Y-m-d H:i')], ',', '"', '');
-            fclose($f);
-        }, 'reports-' . now()->format('Ymd') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        $format = $request->validate(['format' => ['nullable', Rule::in(array_keys(Export::FORMATS))]])['format'] ?? 'csv';
+        $day = fn ($t) => $t?->timezone(config('iis.timezone'))->format('Y-m-d H:i');
+        $rows = $this->filtered($request)->get()->map(fn (Report $r) => [
+            $r->title ?: $r->heading, $r->type === 'final' ? __('Final report') : __('Weekly report'), $r->intern?->name, $r->intern?->student_id,
+            $r->company?->name, Status::label($r->status), $day($r->submitted_at),
+        ]);
+
+        return Export::download($format, __('Student reports'),
+            [__('Title'), __('Type'), __('Student'), __('Student ID'), __('Company'), __('Status'), __('Submitted')], $rows->all());
     }
 
     public function approve(Request $request, Report $report): RedirectResponse
     {
-        app(PortalReportController::class)->decide($request,$report,'approved');
-        return back()->with('success', 'Report approved.');
+        app(PortalReportController::class)->decide($request, $report, 'approved');
+
+        return back()->with('success', __('Report approved.'));
     }
 
     public function reject(Request $request, Report $report): RedirectResponse
     {
-        app(PortalReportController::class)->decide($request,$report,'rejected');
-        return back()->with('success', 'Report rejected.');
+        $reason = $request->validate(['reason' => 'nullable|string|max:2000'])['reason'] ?? null;
+        app(PortalReportController::class)->decide($request, $report, 'rejected', $reason);
+
+        return back()->with('success', __('Report rejected.'));
     }
 }

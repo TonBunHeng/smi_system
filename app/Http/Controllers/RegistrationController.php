@@ -23,7 +23,7 @@ class RegistrationController extends Controller
 
     public function approve(User $user): RedirectResponse
     {
-        abort_if($user->role === 'admin', 403);
+        abort_if($user->isAdministrator(), 403);
         $user->update(['status' => 'active']);
         AppNotification::notifyUser($user->id, 'registration', __('Account approved.'));
         AppNotification::notify('registration', $user->name.' ត្រូវបានអនុម័តការចុះឈ្មោះ');
@@ -33,15 +33,15 @@ class RegistrationController extends Controller
 
     public function reject(User $user): RedirectResponse
     {
-        abort_if($user->role === 'admin', 403);
+        abort_if($user->isAdministrator(), 403);
         $user->update(['status' => 'rejected']);
 
         return back()->with('success', 'Rejected.');
     }
 
-    public function show(Registration $registration): View
+    public function show(Registration $registration): RedirectResponse
     {
-        return view('generic.show', ['title' => 'Registration', 'item' => $registration->load(['program.company', 'intern', 'supervisor'])]);
+        return redirect()->route('placements.show', $registration);
     }
 
     public function update(Request $r, Registration $registration): RedirectResponse
@@ -54,7 +54,9 @@ class RegistrationController extends Controller
 
     public function destroy(Registration $registration): RedirectResponse
     {
-        abort_if(in_array($registration->status, ['approved', 'completed']), 403);
+        // Only undecided or rejected applications without any records can be removed; everything else is history.
+        abort_unless(in_array($registration->status, ['pending', 'under_review', 'rejected'], true), 403);
+        abort_if($registration->supervisor_id || $registration->attendance()->exists() || $registration->reports()->exists(), 403);
         $registration->delete();
 
         return back();

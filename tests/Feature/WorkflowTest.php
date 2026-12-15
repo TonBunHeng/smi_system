@@ -3,14 +3,18 @@
 namespace Tests\Feature;
 
 use App\Jobs\TelegramAlert;
+use App\Models\AcademicYear;
 use App\Models\AppNotification;
 use App\Models\Attendance;
 use App\Models\Cohort;
+use App\Models\Department;
 use App\Models\Document;
 use App\Models\Evaluation;
+use App\Models\Major;
 use App\Models\Registration;
 use App\Models\Report;
 use App\Models\User;
+use Database\Seeders\StarterSeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,7 +33,7 @@ class WorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected string $seeder = \Database\Seeders\StarterSeeder::class;
+    protected string $seeder = StarterSeeder::class;
 
     private function person(string $role): User
     {
@@ -59,7 +63,7 @@ class WorkflowTest extends TestCase
         $this->assertGuest();
         $this->actingAs($this->person('admin'))->post("/registrations/$student->id/approve")->assertRedirect();
         $this->post('/logout');
-        $this->post('/portal/login', $credentials)->assertRedirect('/portal');
+        $this->post('/portal/login', $credentials)->assertRedirect('/');
         $this->assertAuthenticatedAs($student);
     }
 
@@ -71,17 +75,18 @@ class WorkflowTest extends TestCase
         $program = $p->program;
         $program->update(['slots' => 1]);
         $data = ['program_id' => $program->id, 'intern_id' => $intern->id, 'supervisor_id' => $this->person('supervisor')->id];
-        $this->actingAs($this->person('admin'))->post("/applications/$p->id/approve")->assertSessionHasErrors('assignment');
+        $this->actingAs($this->person('admin'))->post("/applications/$p->id/approve")->assertSessionHasErrors('status');
         $this->post('/assignments', $data)->assertSessionHasErrors('program_id');
         $this->put("/registrations/$p->id", ['status' => 'approved'])->assertSessionHasErrors('status');
         $program->update(['slots' => 2, 'status' => 'closed']);
-        $this->post("/applications/$p->id/approve")->assertSessionHasErrors('assignment');
+        $this->post("/applications/$p->id/approve")->assertSessionHasErrors('status');
         $this->assertSame('pending', $p->refresh()->status);
         $program->update(['status' => 'open']);
         $this->post("/applications/$p->id/approve")->assertSessionHasNoErrors();
         $this->assertSame('approved', $p->refresh()->status);
         $this->post('/assignments', $data)->assertSessionHasNoErrors();
-        $this->post("/applications/$p->id/reject")->assertSessionHasErrors('assignment');
+        $this->assertSame('assigned', $p->refresh()->status);
+        $this->post("/applications/$p->id/reject")->assertSessionHasErrors('status');
         $this->assertEquals($data['supervisor_id'], $p->refresh()->supervisor_id);
     }
 
@@ -89,7 +94,7 @@ class WorkflowTest extends TestCase
     {
         $this->get('/portal/login')->assertOk();
         foreach (['supervisor', 'intern'] as $role) {
-            $this->post('/portal/login', ['email' => $role.'@example.com', 'password' => 'password'])->assertRedirect('/portal');
+            $this->post('/portal/login', ['email' => $role.'@example.com', 'password' => 'password'])->assertRedirect('/');
             foreach (['portal', 'submissions', 'calendar', 'inbox', 'attendance', 'messages', 'evaluations', 'certificates', 'documents'] as $uri) {
                 $this->get('/'.$uri)->assertOk();
             }
@@ -105,8 +110,8 @@ class WorkflowTest extends TestCase
         foreach (['academics', 'assignments', 'documents', 'calendar', 'messages', 'activities', 'evaluations', 'analytics', 'certificates', 'imports', 'attendance'] as $uri) {
             $this->get('/'.$uri)->assertOk();
         }
-        $this->post('/preferences', ['language' => 'en', 'theme' => 'dark'])->assertRedirect();
-        $this->get('/')->assertSee('Dashboard')->assertSee('data-bs-theme="dark"', false);
+        $this->post('/preferences', ['language' => 'en'])->assertRedirect();
+        $this->get('/')->assertSee('Dashboard')->assertSee('aria-label="Breadcrumb"', false);
         $this->post('/preferences', ['language' => 'km']);
         $this->get('/')->assertSee('ផ្ទាំងគ្រប់គ្រង');
     }
@@ -118,9 +123,11 @@ class WorkflowTest extends TestCase
         $admin = $this->person('admin');
         $this->actingAs($intern)->post('/opportunities/1')->assertRedirect()->assertSessionHasNoErrors();
         $p = Registration::where('intern_id', $intern->id)->firstOrFail();
-        $this->actingAs($admin)->post('/academics', ['academic_year' => '2026-27', 'semester' => '2', 'major' => 'IT', 'batch' => 'A', 'department' => 'Science'])->assertRedirect()->assertSessionHasNoErrors();
+        $year = AcademicYear::create(['name' => '2026-27']);
+        $major = Major::create(['department_id' => Department::create(['name' => 'Science'])->id, 'name' => 'IT']);
+        $this->actingAs($admin)->post('/academics', ['academic_year_id' => $year->id, 'semester' => '2', 'major_id' => $major->id, 'batch' => 'A'])->assertRedirect()->assertSessionHasNoErrors();
         $this->post('/assignments', ['intern_id' => $intern->id, 'program_id' => 1, 'supervisor_id' => $supervisor->id, 'cohort_id' => Cohort::firstOrFail()->id])->assertRedirect()->assertSessionHasNoErrors();
-        $this->assertEquals('approved', $p->refresh()->status);
+        $this->assertEquals('assigned', $p->refresh()->status);
         $this->post("/assignments/$p->id/complete")->assertSessionHasErrors('assignment');
         $this->actingAs($intern)->post('/submissions', ['registration_id' => $p->id, 'type' => 'final', 'notes' => 'Final work'])->assertRedirect();
         $report = $p->reports()->firstOrFail();
@@ -181,7 +188,10 @@ class WorkflowTest extends TestCase
         $this->actingAs($outsider)->get('/submissions')->assertDontSee('Private report');
         $this->post("/submissions/$report->id/review", ['status' => 'approved'])->assertForbidden();
         $this->actingAs($intern)->delete('/documents/1')->assertRedirect();
-        Storage::disk('local')->assertMissing($doc->path);
+        // Deleting is a soft delete: the file is kept so an administrator can restore the document.
+        $this->assertSoftDeleted($doc);
+        Storage::disk('local')->assertExists($doc->path);
+        $this->get("/documents/$doc->id")->assertNotFound();
     }
 
     public function test_excel_csv_and_invalid_files(): void
@@ -191,7 +201,7 @@ class WorkflowTest extends TestCase
         $this->post('/imports', ['type' => 'students', 'sheet' => UploadedFile::fake()->createWithContent('students.csv', $csv)])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('users', ['student_id' => 'A001', 'status' => 'pending']);
         $this->post('/imports', ['type' => 'students', 'sheet' => UploadedFile::fake()->createWithContent('students.csv', $csv)])->assertSessionHasErrors();
-        $this->assertDatabaseCount('users', 4);
+        $this->assertDatabaseCount('users', 5);
         $file = tempnam(sys_get_temp_dir(), 'import');
         try {
             $writer = new Writer;

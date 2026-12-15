@@ -17,10 +17,17 @@ class StudentMigrationTest extends TestCase
         }
 
         $migration = require database_path('migrations/2026_01_04_000001_student_app_tables.php');
+        // Later migrations index these columns; roll back in reverse order, as migrate:rollback does.
+        $communication = require database_path('migrations/2026_12_16_000008_communication.php');
+        $audit = require database_path('migrations/2026_12_16_000009_audit_and_indexes.php');
+        $audit->down();
+        $communication->down();
         $migration->down();
         $this->assertFalse(Schema::hasColumn('users', 'student_id'));
         $this->assertFalse(Schema::hasColumn('app_notifications', 'user_id'));
         $migration->up();
+        $communication->up();
+        $audit->up();
         $this->assertTrue(Schema::hasIndex('users', ['student_id'], 'unique'));
         $this->assertTrue(Schema::hasIndex('app_notifications', ['user_id']));
     }

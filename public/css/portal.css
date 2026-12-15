@@ -62,13 +62,6 @@
 .certificate h3 {font-size:clamp(22px,3vw,34px);color:#08776a;margin:10px 0}
 .certificate p {margin:12px 0}
 .certificate footer {font-size:13px;color:#63758b;margin-top:28px}
-#thread {display:flex;flex-direction:column;gap:10px;height:clamp(270px,52vh,660px);overflow:auto;background:var(--canvas);border-radius:14px;padding:16px}
-#thread>div {max-width:82%;padding:10px 14px;white-space:pre-line;border-radius:14px}
-#thread small {display:block;font-size:11px;opacity:.8;text-align:right}
-#thread .mine {background:#0b766d;color:white;align-self:flex-end;border-bottom-right-radius:3px}
-#thread .theirs {background:var(--surface);align-self:flex-start;border-bottom-left-radius:3px}
-#chat {grid-template-columns:minmax(0,1fr) auto}
-#chat-error {color:var(--danger)}
 @media (max-width:540px) {
   .entry {grid-template-columns:1fr}
   .month {gap:3px}
@@ -76,8 +69,6 @@
   .verify-note button {font-size:12px;padding:5px 7px}
   .portal-welcome {padding:12px}
   .certificate {font-size:15px}
-  #chat {gap:7px}
-  #chat .ico {display:none}
 }
 @media screen {
   [data-bs-theme=dark] {
