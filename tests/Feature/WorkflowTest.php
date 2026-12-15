@@ -201,6 +201,14 @@ class WorkflowTest extends TestCase
         $this->post('/imports', ['type' => 'students', 'sheet' => UploadedFile::fake()->createWithContent('students.csv', $csv)])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('users', ['student_id' => 'A001', 'status' => 'pending']);
         $this->post('/imports', ['type' => 'students', 'sheet' => UploadedFile::fake()->createWithContent('students.csv', $csv)])->assertSessionHasErrors();
+        // Problems are reported by spreadsheet row, skipping blank lines, with readable column names.
+        $bad = "name,email,student_id,major,phone\n\nNew,new@example.com,B001,,\nDup,dup@example.com,A001,,\n";
+        $this->post('/imports', ['type' => 'students', 'sheet' => UploadedFile::fake()->createWithContent('students.csv', $bad)]);
+        $sheetErrors = session('errors')->get('sheet');
+        $this->assertCount(1, $sheetErrors);
+        $this->assertStringStartsWith(__('Row :row: :message', ['row' => 4, 'message' => '']), $sheetErrors[0]);
+        $this->assertStringNotContainsString('rows.', $sheetErrors[0]);
+        $this->assertDatabaseMissing('users', ['student_id' => 'B001']);
         $this->assertDatabaseCount('users', 5);
         $file = tempnam(sys_get_temp_dir(), 'import');
         try {
