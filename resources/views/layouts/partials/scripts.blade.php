@@ -41,16 +41,43 @@
     if (closer) closer.closest('dialog').close();
   });
   document.querySelectorAll('dialog[data-open]').forEach(d => d.showModal());
-  // Sidebar groups open and close on click. Remember the user's choice; the group of the current page always starts open.
+  // Sidebar groups open and close on click with a short height animation. The user's choice is remembered;
+  // the group of the current page always starts open. With "reduce motion" the group toggles instantly.
   const navKey = 'iis.nav.groups';
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let navState = {};
   try { navState = JSON.parse(localStorage.getItem(navKey)) || {}; } catch (e) { navState = {}; }
+  const remember = group => {
+    navState[group.dataset.group] = group.open;
+    try { localStorage.setItem(navKey, JSON.stringify(navState)); } catch (e) { /* storage unavailable: state is not remembered */ }
+  };
   document.querySelectorAll('.iis-nav-group').forEach(group => {
     const name = group.dataset.group;
     if (!group.hasAttribute('data-current') && name in navState) group.open = navState[name];
-    group.addEventListener('toggle', () => {
-      navState[name] = group.open;
-      try { localStorage.setItem(navKey, JSON.stringify(navState)); } catch (e) { /* storage unavailable: state is not remembered */ }
+    const items = group.querySelector('.iis-nav-items');
+    const summary = group.querySelector('summary');
+    let animation = null;
+    summary.addEventListener('click', event => {
+      if (reduceMotion.matches || !items.animate) { setTimeout(() => remember(group)); return; }
+      event.preventDefault();
+      const opening = !group.open || group.dataset.closing === '1';
+      // A closed group starts from zero (browsers may still report its full size while closed).
+      const from = group.open ? items.offsetHeight : 0;
+      animation?.cancel();
+      if (opening) {
+        delete group.dataset.closing;
+        group.open = true;
+      } else {
+        group.dataset.closing = '1';
+      }
+      const to = opening ? items.scrollHeight : 0;
+      animation = items.animate([{height: from + 'px', opacity: opening ? 0.4 : 1}, {height: to + 'px', opacity: opening ? 1 : 0.4}],
+        {duration: 200, easing: 'ease-out'});
+      animation.onfinish = () => {
+        animation = null;
+        if (!opening) { group.open = false; delete group.dataset.closing; }
+        remember(group);
+      };
     });
   });
   document.querySelector('.iis-nav [aria-current]')?.scrollIntoView({block: 'nearest'});
