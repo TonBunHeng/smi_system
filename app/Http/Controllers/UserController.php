@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Enums\Role;
 use App\Models\AppNotification;
+use App\Models\Cohort;
+use App\Models\Major;
 use App\Models\Registration;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -42,14 +44,14 @@ class UserController extends Controller
     {
         $role = in_array($request->query('role'), Role::assignableBy($request->user()->role), true) ? $request->query('role') : null;
 
-        return view('users.form', ['user' => new User(['role' => $role, 'status' => 'active'])]);
+        return view('users.form', ['user' => new User(['role' => $role, 'status' => 'active'])] + $this->academicOptions());
     }
 
     public function edit(Request $request, User $user): View
     {
         abort_unless($request->user()->canManageAccount($user), 403);
 
-        return view('users.form', compact('user'));
+        return view('users.form', compact('user') + $this->academicOptions());
     }
 
     public function store(Request $r): RedirectResponse
@@ -135,15 +137,37 @@ class UserController extends Controller
         return redirect()->route('users.index', ['role' => $user->role])->with('success', __('User deleted.'));
     }
 
+    private function academicOptions(): array
+    {
+        return [
+            'majors' => Major::with('department')->get()->sortBy(fn ($m) => $m->department->name.' '.$m->name),
+            'cohorts' => Cohort::orderByDesc('academic_year')->orderBy('major')->orderBy('batch')->get(),
+        ];
+    }
+
     private function validated(Request $r, ?User $user = null): array
     {
-        return $r->validate([
+        $data = $r->validate([
             'avatar' => 'nullable|image|max:2048',
             'name' => 'required|string|max:180',
-            'email' => 'required|email|unique:users,email'.($user ? ','.$user->id : ''),
+            'email' => ['required', 'email', 'max:180', Rule::unique('users')->ignore($user)],
             'phone' => 'nullable|string|max:40',
             'role' => ['required', Rule::in(Role::assignableBy($r->user()->role))],
             'password' => 'nullable|string|min:8',
+            'student_id' => ['nullable', 'string', 'max:40', Rule::unique('users')->ignore($user)],
+            'major_id' => 'nullable|integer|exists:majors,id',
+            'cohort_id' => 'nullable|integer|exists:cohorts,id',
         ]);
+        // Academic details apply to students only; a student in a group takes the group's major.
+        if ($data['role'] !== Role::Student->value) {
+            $data = array_merge($data, ['student_id' => null, 'major_id' => null, 'cohort_id' => null, 'department_id' => null]);
+        } elseif (! empty($data['cohort_id'])) {
+            $data['major_id'] = Cohort::find($data['cohort_id'])->major_id ?? $data['major_id'] ?? null;
+        }
+        if (empty($data['major_id'])) {
+            $data['department_id'] = null;
+        }
+
+        return $data;
     }
 }

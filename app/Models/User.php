@@ -13,13 +13,40 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     use HasApiTokens, Notifiable;
 
-    protected $fillable = ['name', 'avatar', 'email', 'password', 'phone', 'role', 'status', 'last_login_at', 'student_id', 'birth_date', 'location', 'major', 'cv_path', 'cv_name'];
+    protected $fillable = ['name', 'avatar', 'email', 'password', 'phone', 'role', 'status', 'last_login_at', 'student_id', 'birth_date', 'location', 'major', 'cv_path', 'cv_name', 'department_id', 'major_id', 'cohort_id'];
 
     protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array
     {
         return ['email_verified_at' => 'datetime', 'last_login_at' => 'datetime', 'birth_date' => 'date', 'password' => 'hashed'];
+    }
+
+    protected static function booted(): void
+    {
+        // Keep the text major (used by the mobile API) and the department in step with the linked major.
+        static::saving(function (User $user) {
+            if ($user->major_id && $user->isDirty('major_id')) {
+                $major = Major::find($user->major_id);
+                $user->major = $major?->name ?? $user->major;
+                $user->department_id = $major?->department_id ?? $user->department_id;
+            }
+        });
+    }
+
+    public function department()
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    public function majorRecord()
+    {
+        return $this->belongsTo(Major::class, 'major_id');
+    }
+
+    public function cohort()
+    {
+        return $this->belongsTo(Cohort::class);
     }
 
     public function isSuperAdmin(): bool

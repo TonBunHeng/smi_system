@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Academic\AcademicYearController;
+use App\Http\Controllers\Academic\CohortController;
+use App\Http\Controllers\Academic\DepartmentController;
+use App\Http\Controllers\Academic\MajorController;
+use App\Http\Controllers\Academic\StudentGroupController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\DashboardController;
@@ -54,6 +59,18 @@ Route::middleware(['auth', 'active.role:admin'])->group(function () {
         Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
         Route::post('reports/{report}/approve', [ReportController::class, 'approve'])->name('reports.approve');
         Route::post('reports/{report}/reject', [ReportController::class, 'reject'])->name('reports.reject');
+    });
+
+    // Academic management
+    Route::middleware('permission:academics')->group(function () {
+        Route::resource('academic-years', AcademicYearController::class)->except(['create', 'show']);
+        Route::resource('departments', DepartmentController::class)->except(['create', 'show']);
+        Route::resource('majors', MajorController::class)->except(['create', 'show']);
+        Route::resource('academics', CohortController::class)->except(['create', 'show'])->parameters(['academics' => 'cohort']);
+        Route::get('student-groups', [StudentGroupController::class, 'index'])->name('student-groups.index');
+        Route::get('student-groups/{cohort}', [StudentGroupController::class, 'show'])->name('student-groups.show');
+        Route::post('student-groups/{cohort}/members', [StudentGroupController::class, 'add'])->name('student-groups.add');
+        Route::delete('student-groups/{cohort}/members/{student}', [StudentGroupController::class, 'remove'])->name('student-groups.remove');
     });
 
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');

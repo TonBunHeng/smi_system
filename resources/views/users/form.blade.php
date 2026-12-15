@@ -36,6 +36,32 @@
       <x-field :label="__('Photo')" for="avatar" name="avatar" :help="__('JPG or PNG, up to 2 MB.')">
         <input class="iis-input" type="file" id="avatar" name="avatar" accept="image/*">
       </x-field>
+    </div>
+  </x-card>
+  <x-card :title="__('Academic details')" id="academic-details">
+    <p class="iis-help mt-0 mb-3">{{ __('For student accounts only.') }}</p>
+    <div class="iis-form-grid">
+      <x-field :label="__('Student ID')" for="student_id" name="student_id">
+        <input class="iis-input" id="student_id" name="student_id" value="{{ old('student_id', $user->student_id) }}" maxlength="40" autocomplete="off">
+      </x-field>
+      <x-field :label="__('Major')" for="major_id" name="major_id">
+        <select class="iis-select" id="major_id" name="major_id">
+          <option value="">{{ __('Not set') }}</option>
+          @foreach($majors->groupBy(fn ($m) => $m->department->name) as $department => $list)
+            <optgroup label="{{ $department }}">@foreach($list as $major)<option value="{{ $major->id }}" @selected(old('major_id', $user->major_id) == $major->id)>{{ $major->name }}</option>@endforeach</optgroup>
+          @endforeach
+        </select>
+      </x-field>
+      <x-field :label="__('Student group')" for="cohort_id" name="cohort_id" class="span-all" :help="__('A student in a group takes the group\'s major.')">
+        <select class="iis-select" id="cohort_id" name="cohort_id">
+          <option value="">{{ __('Not in a group') }}</option>
+          @foreach($cohorts as $cohort)<option value="{{ $cohort->id }}" @selected(old('cohort_id', $user->cohort_id) == $cohort->id)>{{ $cohort->label }}</option>@endforeach
+        </select>
+      </x-field>
+    </div>
+  </x-card>
+  <x-card :title="__('Access')">
+    <div class="iis-form-grid">
       <div class="span-all">
         @if($editing)
           @if(in_array($user->status, ['active', 'inactive'], true))
@@ -57,4 +83,14 @@
     </x-slot:footer>
   </x-card>
 </form>
+@push('scripts')
+<script>
+// Academic details apply to students only.
+(() => {
+  const role = document.getElementById('role'), section = document.getElementById('academic-details');
+  const sync = () => { section.hidden = role.value !== 'intern'; };
+  role.addEventListener('change', sync); sync();
+})();
+</script>
+@endpush
 @endsection

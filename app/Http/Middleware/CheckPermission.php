@@ -14,7 +14,7 @@ class CheckPermission
         $action ??= match ($request->route()->getActionMethod()) {
             'index', 'show', 'export' => 'view',
             'create', 'store' => 'create',
-            'edit', 'update', 'suspend', 'approve', 'reject' => 'edit',
+            'edit', 'update', 'suspend', 'approve', 'reject', 'add', 'remove' => 'edit',
             'destroy', 'reset' => 'delete',
             default => abort(403),
         };

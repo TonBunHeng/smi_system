@@ -153,11 +153,11 @@ class Navigation
                 ['label' => 'Supervisor Assignments', 'route' => 'supervisor-assignments.index', 'module' => 'registrations', 'icon' => 'user-check'],
             ],
             'Academic Management' => [
-                ['label' => 'Academic Years', 'route' => 'academic-years.index', 'module' => 'academics', 'icon' => 'calendar-check'],
-                ['label' => 'Academic Cohorts', 'route' => 'academics.index', 'module' => 'academics', 'icon' => 'cap'],
-                ['label' => 'Departments', 'route' => 'departments.index', 'module' => 'academics', 'icon' => 'building'],
-                ['label' => 'Majors', 'route' => 'majors.index', 'module' => 'academics', 'icon' => 'cap'],
-                ['label' => 'Student Groups', 'route' => 'student-groups.index', 'module' => 'academics', 'icon' => 'users'],
+                ['label' => 'Academic Years', 'route' => 'academic-years.index', 'module' => 'academics', 'match' => ['academic-years.edit'], 'icon' => 'calendar-check'],
+                ['label' => 'Academic Cohorts', 'route' => 'academics.index', 'module' => 'academics', 'match' => ['academics.edit'], 'icon' => 'cap'],
+                ['label' => 'Departments', 'route' => 'departments.index', 'module' => 'academics', 'match' => ['departments.edit'], 'icon' => 'building'],
+                ['label' => 'Majors', 'route' => 'majors.index', 'module' => 'academics', 'match' => ['majors.edit'], 'icon' => 'cap'],
+                ['label' => 'Student Groups', 'route' => 'student-groups.index', 'module' => 'academics', 'match' => ['student-groups.show'], 'icon' => 'users'],
             ],
             'Internship Monitoring' => [
                 ['label' => 'Attendance', 'route' => 'attendance.index', 'module' => 'attendance', 'icon' => 'clock', 'match' => ['attendance.code']],

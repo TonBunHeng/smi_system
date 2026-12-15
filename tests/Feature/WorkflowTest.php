@@ -3,11 +3,14 @@
 namespace Tests\Feature;
 
 use App\Jobs\TelegramAlert;
+use App\Models\AcademicYear;
 use App\Models\AppNotification;
 use App\Models\Attendance;
 use App\Models\Cohort;
+use App\Models\Department;
 use App\Models\Document;
 use App\Models\Evaluation;
+use App\Models\Major;
 use App\Models\Registration;
 use App\Models\Report;
 use App\Models\User;
@@ -119,7 +122,9 @@ class WorkflowTest extends TestCase
         $admin = $this->person('admin');
         $this->actingAs($intern)->post('/opportunities/1')->assertRedirect()->assertSessionHasNoErrors();
         $p = Registration::where('intern_id', $intern->id)->firstOrFail();
-        $this->actingAs($admin)->post('/academics', ['academic_year' => '2026-27', 'semester' => '2', 'major' => 'IT', 'batch' => 'A', 'department' => 'Science'])->assertRedirect()->assertSessionHasNoErrors();
+        $year = AcademicYear::create(['name' => '2026-27']);
+        $major = Major::create(['department_id' => Department::create(['name' => 'Science'])->id, 'name' => 'IT']);
+        $this->actingAs($admin)->post('/academics', ['academic_year_id' => $year->id, 'semester' => '2', 'major_id' => $major->id, 'batch' => 'A'])->assertRedirect()->assertSessionHasNoErrors();
         $this->post('/assignments', ['intern_id' => $intern->id, 'program_id' => 1, 'supervisor_id' => $supervisor->id, 'cohort_id' => Cohort::firstOrFail()->id])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertEquals('approved', $p->refresh()->status);
         $this->post("/assignments/$p->id/complete")->assertSessionHasErrors('assignment');

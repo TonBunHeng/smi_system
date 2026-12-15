@@ -25,10 +25,6 @@ Route::middleware('guest')->group(function () {
 Route::get('verify-email/{id}/{hash}', [AccountController::class, 'verify'])->middleware(['signed', 'throttle:10,1'])->name('verification.verify');
 
 Route::middleware(['auth', 'active.role:admin'])->group(function () {
-    Route::get('academics', [AssignmentController::class, 'academics'])->middleware('permission:academics,view')->name('academics.index');
-    Route::post('academics', [AssignmentController::class, 'saveCohort'])->middleware('permission:academics,create')->name('academics.store');
-    Route::put('academics/{cohort}', [AssignmentController::class, 'saveCohort'])->middleware('permission:academics,edit')->name('academics.update');
-    Route::delete('academics/{cohort}', [AssignmentController::class, 'deleteCohort'])->middleware('permission:academics,delete')->name('academics.destroy');
     Route::get('assignments', [AssignmentController::class, 'index'])->middleware('permission:registrations,view')->name('assignments.index');
     Route::post('assignments', [AssignmentController::class, 'assign'])->middleware('permission:registrations,edit')->name('assignments.store');
     Route::post('assignments/{placement}/complete', [AssignmentController::class, 'complete'])->middleware(['permission:registrations,edit', 'permission:certificates,create'])->name('assignments.complete');

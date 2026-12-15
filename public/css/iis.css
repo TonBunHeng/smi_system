@@ -128,7 +128,8 @@ a:hover { color: var(--iis-teal-dark); }
 .iis-card-body { padding: 16px; }
 .iis-card-foot { padding: 10px 16px; border-top: 1px solid var(--iis-border); background: #FAFBFC; }
 .iis-grid { display: grid; gap: 16px; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); }
-@media (max-width: 991.98px) { .iis-grid { grid-template-columns: minmax(0, 1fr); } }
+.iis-grid-aside { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); align-items: start; }
+@media (max-width: 991.98px) { .iis-grid, .iis-grid-aside { grid-template-columns: minmax(0, 1fr); } }
 
 /* Statistics */
 .iis-stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); margin-bottom: 16px; }

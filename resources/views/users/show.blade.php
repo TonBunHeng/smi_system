@@ -25,7 +25,9 @@
       <dt>{{ __('Phone') }}</dt><dd>{{ $user->phone ?: '—' }}</dd>
       @if($user->isStudent())
         <dt>{{ __('Student ID') }}</dt><dd>{{ $user->student_id ?: '—' }}</dd>
+        <dt>{{ __('Department') }}</dt><dd>{{ $user->department?->name ?? '—' }}</dd>
         <dt>{{ __('Major') }}</dt><dd>{{ $user->major ?: '—' }}</dd>
+        <dt>{{ __('Student group') }}</dt><dd>@if($user->cohort && auth()->user()->hasPermission('academics'))<a href="{{ route('student-groups.show', $user->cohort) }}">{{ $user->cohort->label }}</a>@else{{ $user->cohort?->label ?? '—' }}@endif</dd>
       @endif
       <dt>{{ __('Account created') }}</dt><dd>{{ Khmer::date($user->created_at) }}</dd>
       <dt>{{ __('Last login') }}</dt><dd>{{ Khmer::lastSeen($user->last_login_at) }}</dd>

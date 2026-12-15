@@ -17,32 +17,6 @@ use Illuminate\Validation\ValidationException;
 
 class AssignmentController extends Controller
 {
-    public function academics()
-    {
-        return view('portal.academics', ['cohorts' => Cohort::withCount('registrations')->latest('id')->get()]);
-    }
-
-    public function saveCohort(Request $request, ?Cohort $cohort = null)
-    {
-        $fields = $request->validate(array_fill_keys((new Cohort)->getFillable(), 'required|string|max:90'));
-        if (Cohort::where($fields)->when($cohort, fn ($q) => $q->whereKeyNot($cohort->id))->exists()) {
-            return back()->withErrors(['batch' => __('This cohort already exists.')]);
-        }
-        ($cohort ?? new Cohort)->fill($fields)->save();
-
-        return back()->with('success', __('Saved.'));
-    }
-
-    public function deleteCohort(Cohort $cohort)
-    {
-        if ($cohort->registrations()->exists()) {
-            return back()->withErrors(['cohort' => __('This cohort is in use.')]);
-        }
-        $cohort->delete();
-
-        return back()->with('success', __('Deleted.'));
-    }
-
     public function index(Request $request)
     {
         $user = $request->user();
