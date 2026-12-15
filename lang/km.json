@@ -1076,5 +1076,15 @@
     "Program, company or department": "កម្មវិធី ក្រុមហ៊ុន ឬដេប៉ាតឺម៉ង់",
     "Programs open for applications. Each program accepts applications until its end date.": "កម្មវិធីដែលកំពុងទទួលពាក្យស្នើសុំ។ កម្មវិធីនីមួយៗទទួលពាក្យរហូតដល់ថ្ងៃបញ្ចប់របស់វា។",
     "Try other filters.": "សូមសាកល្បងតម្រងផ្សេងទៀត។",
-    "You are already placed with :company (:program).": "អ្នកត្រូវបានចាត់តាំងនៅ :company (:program) រួចហើយ។"
+    "You are already placed with :company (:program).": "អ្នកត្រូវបានចាត់តាំងនៅ :company (:program) រួចហើយ។",
+    "Attendance QR code": "កូដ QR វត្តមាន",
+    "Back to attendance": "ត្រឡប់ទៅវត្តមាន",
+    "Confirm your attendance with the code your supervisor showed you.": "បញ្ជាក់វត្តមានរបស់អ្នក ដោយប្រើកូដដែលអ្នកត្រួតពិនិត្យបានបង្ហាញ។",
+    "New code now": "បង្កើតកូដថ្មីឥឡូវនេះ",
+    "QR code to :action for :name": "កូដ QR សម្រាប់ :action របស់ :name",
+    "The page shows a new code automatically before it expires.": "ទំព័រនេះនឹងបង្ហាញកូដថ្មីដោយស្វ័យប្រវត្តិ មុនពេលកូដផុតកំណត់។",
+    "The student signs in on their phone.": "និស្សិតចូលប្រើប្រព័ន្ធនៅលើទូរសព្ទរបស់ខ្លួន។",
+    "They scan this code with the phone camera and confirm.": "និស្សិតស្កេនកូដនេះដោយកាមេរ៉ាទូរសព្ទ រួចចុចបញ្ជាក់។",
+    "This link works until :time. If it has expired, ask for a new code.": "តំណនេះប្រើបានរហូតដល់ម៉ោង :time។ ប្រសិនបើផុតកំណត់ សូមស្នើកូដថ្មី។",
+    "Valid for :minutes minutes, until :time.": "មានសុពលភាព :minutes នាទី រហូតដល់ម៉ោង :time។"
 }

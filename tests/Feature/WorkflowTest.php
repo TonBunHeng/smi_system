@@ -163,10 +163,12 @@ class WorkflowTest extends TestCase
     public function test_attendance_is_scoped_signed_and_time_limited(): void
     {
         $this->freezeTime();
-        $this->actingAs($this->person('supervisor'))->get('/attendance/1/code')->assertOk()->assertSee('data:image/svg+xml', false);
+        $this->actingAs($this->person('supervisor'))->get('/attendance/1/code')->assertOk()->assertSee('data:image/svg+xml', false)
+            ->assertHeader('Cache-Control', 'no-store, private')->assertSee('location.reload()', false);
         $url = URL::temporarySignedRoute('attendance.scan', now()->addMinutes(5), ['placement' => 1, 'action' => 'in']);
         $this->actingAs($this->another('intern'))->post($url)->assertForbidden();
-        $this->actingAs($this->person('intern'))->get($url)->assertOk();
+        $this->actingAs($this->person('intern'))->get($url)->assertOk()->assertSee('<h1>'.__('Check in').'</h1>', false)
+            ->assertSee('action="'.e($url).'"', false);
         $this->post($url)->assertRedirect('/attendance');
         $this->post($url)->assertSessionHasErrors('attendance');
         $this->travel(90)->minutes();
