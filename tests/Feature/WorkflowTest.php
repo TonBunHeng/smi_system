@@ -63,7 +63,7 @@ class WorkflowTest extends TestCase
         $this->assertGuest();
         $this->actingAs($this->person('admin'))->post("/registrations/$student->id/approve")->assertRedirect();
         $this->post('/logout');
-        $this->post('/portal/login', $credentials)->assertRedirect('/portal');
+        $this->post('/portal/login', $credentials)->assertRedirect('/');
         $this->assertAuthenticatedAs($student);
     }
 
@@ -94,7 +94,7 @@ class WorkflowTest extends TestCase
     {
         $this->get('/portal/login')->assertOk();
         foreach (['supervisor', 'intern'] as $role) {
-            $this->post('/portal/login', ['email' => $role.'@example.com', 'password' => 'password'])->assertRedirect('/portal');
+            $this->post('/portal/login', ['email' => $role.'@example.com', 'password' => 'password'])->assertRedirect('/');
             foreach (['portal', 'submissions', 'calendar', 'inbox', 'attendance', 'messages', 'evaluations', 'certificates', 'documents'] as $uri) {
                 $this->get('/'.$uri)->assertOk();
             }

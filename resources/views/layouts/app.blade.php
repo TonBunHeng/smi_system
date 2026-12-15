@@ -67,7 +67,7 @@
       </a>
       <div class="iis-account">
         @if($user->avatar)<img class="iis-avatar" src="{{ $user->avatar_url }}" alt="">@else<span class="iis-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>@endif
-        <div class="iis-account-text"><strong>{{ $user->name }}</strong><small>{{ $user->role_label }}</small></div>
+        <a class="iis-account-text" href="{{ route('profile.show') }}" title="{{ __('My Profile') }}"><strong>{{ $user->name }}</strong><small>{{ $user->role_label }}</small></a>
         <form method="post" action="{{ route('logout') }}">
           @csrf
           <button type="submit" class="iis-icon-btn" aria-label="{{ __('Sign out') }}" title="{{ __('Sign out') }}"><x-icon name="logout" :size="18"/></button>

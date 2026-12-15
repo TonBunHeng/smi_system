@@ -32,6 +32,14 @@ class Khmer
         return self::digits($d->day).' '.self::MONTHS[$d->month].' '.self::digits($d->year);
     }
 
+    /** មីនា ២០២៣ */
+    public static function monthYear($d): string
+    {
+        $d = Carbon::parse($d);
+
+        return app()->getLocale() === 'en' ? $d->format('M Y') : self::MONTHS[$d->month].' '.self::digits($d->year);
+    }
+
     /** ២០ មីនា ២០២៣ · 14:05 (Cambodian time) */
     public static function datetime($d): string
     {

@@ -82,7 +82,7 @@ class Navigation
         if (! $current) {
             return $home + ($title ? [$title => null] : []);
         }
-        if ($current['route'] === 'dashboard' || $current['route'] === 'home') {
+        if ($current['route'] === 'dashboard') {
             return [__('Home') => null];
         }
         $trail = $home;
@@ -198,7 +198,7 @@ class Navigation
     {
         return [
             'Main menu' => [
-                ['label' => 'Dashboard', 'route' => 'home', 'icon' => 'grid'],
+                ['label' => 'Dashboard', 'route' => 'dashboard', 'icon' => 'grid'],
                 ['label' => 'My Profile', 'route' => 'profile.show', 'icon' => 'users'],
             ],
             'Internship' => [
@@ -228,7 +228,7 @@ class Navigation
     {
         return [
             'Main menu' => [
-                ['label' => 'Dashboard', 'route' => 'home', 'icon' => 'grid'],
+                ['label' => 'Dashboard', 'route' => 'dashboard', 'icon' => 'grid'],
                 ['label' => 'My Profile', 'route' => 'profile.show', 'icon' => 'users'],
             ],
             'Students' => [

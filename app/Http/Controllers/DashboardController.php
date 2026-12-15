@@ -2,50 +2,126 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Announcement;
+use App\Models\Attendance;
 use App\Models\Company;
+use App\Models\Document;
+use App\Models\Meeting;
 use App\Models\Program;
 use App\Models\Registration;
 use App\Models\Report;
 use App\Models\User;
 use App\Support\Khmer;
-use Illuminate\Http\RedirectResponse;
+use App\Support\PlacementProgress;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
+/** The home page of each role, built from live records. */
 class DashboardController extends Controller
 {
-    public function index(): View|RedirectResponse
+    public function index(Request $request): View
     {
-        if (! auth()->user()->isAdministrator()) {
-            return redirect()->route('portal.index');
-        }
-        $chart = collect(range(6, 0))->map(function ($i) {
-            $m = now()->startOfMonth()->subMonths($i);
+        $user = $request->user();
 
-            return ['label' => (app()->getLocale() === 'en' ? $m->format('M') : Khmer::MONTHS[$m->month]),
-                'value' => Registration::whereYear('created_at', $m->year)->whereMonth('created_at', $m->month)->count()];
-        });
+        return match (true) {
+            $user->isAdministrator() => $this->administrator($user),
+            $user->isStudent() => $this->student($user),
+            default => $this->supervisor($user),
+        };
+    }
 
-        $deps = Registration::join('programs', 'programs.id', '=', 'registrations.program_id')
-            ->selectRaw('programs.department as dep, count(*) as c')->groupBy('programs.department')->orderByDesc('c')->get();
-        $total = max(1, $deps->sum('c'));
+    private function administrator(User $user): View
+    {
         $today = today(config('iis.timezone'));
-        $palette = ['#0088ff', '#47ff93', '#ff8800', '#a855f7', '#ec4899'];
-        $depts = $deps->values()->map(fn ($d, $i) => ['name' => $d->dep ?: 'Other', 'pct' => (int) round($d->c / $total * 100), 'color' => $palette[$i % 5]]);
+        $status = Registration::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $sum = fn (array $keys) => collect($keys)->sum(fn ($key) => (int) ($status[$key] ?? 0));
+        $progress = PlacementProgress::for($user);
+        $can = fn (string $module) => $user->hasPermission($module);
 
-        return view('dashboard.index', [
+        // Work waiting for an administrator, each linked to the page where it is done.
+        $tasks = array_values(array_filter([
+            $can('registrations') ? [__('Student accounts awaiting approval'), User::where('role', 'intern')->where('status', 'pending')->count(), route('registrations.index'), 'warning'] : null,
+            $can('registrations') ? [__('Applications awaiting a decision'), $sum(Registration::OPEN), route('registrations.applications'), 'warning'] : null,
+            $can('registrations') ? [__('Approved students without a supervisor'), Registration::where('status', 'approved')->whereNull('supervisor_id')->count(), route('assignments.index', ['status' => 'approved']), 'info'] : null,
+            $can('registrations') ? [__('Placements needing attention'), $progress->where('attention', true)->count(), route('progress.index', ['attention' => 1]), 'danger'] : null,
+            $can('reports') ? [__('Reports awaiting review'), Report::where('status', 'pending')->count(), route('reports.index', ['status' => 'pending']), 'info'] : null,
+            $can('documents') ? [__('Documents awaiting review'), Document::where('status', 'submitted')->count(), route('documents.index', ['status' => 'submitted']), 'info'] : null,
+        ]));
+
+        $months = collect(range(5, 0))->map(fn ($i) => $today->copy()->startOfMonth()->subMonths($i));
+        $applied = Registration::where('created_at', '>=', $months->first()->copy()->utc())->pluck('created_at')
+            ->countBy(fn ($date) => $date->timezone(config('iis.timezone'))->format('Y-m'));
+
+        return view('dashboard.admin', [
             'stats' => [
-                'interns' => User::where('role', 'intern')->count(),
-                'supervisors' => User::where('role', 'supervisor')->count(),
+                'students' => User::where('role', 'intern')->where('status', 'active')->count(),
+                'active' => $sum(Registration::ACTIVE),
+                'open' => $sum(Registration::OPEN),
+                'completed' => (int) ($status['completed'] ?? 0),
                 'companies' => Company::where('status', 'active')->count(),
-                'programs' => Program::where('status', 'open')->count(),
-                'pending' => User::where('status', 'pending')->count(),
+                'programs' => Program::acceptingApplications()->count(),
             ],
-            'chart' => $chart, 'depts' => $depts,
-            'soon' => Program::whereBetween('end_date', [$today->toDateString(), $today->copy()->addDays(7)->toDateString()])->count(),
-            'later' => Program::whereBetween('end_date', [$today->copy()->addDays(8)->toDateString(), $today->copy()->addDays(30)->toDateString()])->count(),
-            'newIntern' => User::where('role', 'intern')->latest()->first(),
-            'newProgram' => Program::latest()->first(),
-            'reports' => Report::count(),
+            'tasks' => $tasks,
+            'byStatus' => collect(Registration::STATUSES)->mapWithKeys(fn ($key) => [$key => (int) ($status[$key] ?? 0)]),
+            'monthly' => $months->map(fn (Carbon $m) => ['label' => Khmer::monthYear($m), 'value' => (int) ($applied[$m->format('Y-m')] ?? 0)]),
+            'deadlines' => Program::with('company')->where('status', 'open')
+                ->whereBetween('end_date', [$today->toDateString(), $today->copy()->addDays(30)->toDateString()])
+                ->withCount(['registrations as placed_count' => fn ($q) => $q->whereIn('status', Registration::ACTIVE)])
+                ->orderBy('end_date')->limit(6)->get(),
+            'recent' => Registration::with(['intern', 'program'])->latest('id')->limit(6)->get(),
+            'attention' => $progress->where('attention', true)->take(5),
+        ]);
+    }
+
+    private function student(User $user): View
+    {
+        $placements = Registration::where('intern_id', $user->id)->with(['program.company', 'supervisor', 'evaluation', 'certificate'])->latest('id')->get();
+        $current = $placements->first(fn ($p) => $p->isActive());
+        if ($current) {
+            $current->load(['attendance:id,registration_id,work_date,checked_in,checked_out',
+                'reports' => fn ($r) => $r->where('status', '!=', 'draft')->select('id', 'registration_id', 'type', 'status')]);
+            PlacementProgress::measure($current);
+            $current->checked_in_today = $current->attendance->contains(fn ($a) => Carbon::parse($a->work_date)->isSameDay(today(config('iis.timezone'))));
+        }
+        $completed = $placements->firstWhere('status', 'completed');
+
+        $todo = array_values(array_filter([
+            $current && ! $current->checked_in_today && $current->status !== 'approved' ? [__('Record today’s attendance'), route('attendance.index')] : null,
+            ($n = Report::where('intern_id', $user->id)->where('status', 'rejected')->count()) ? [trans_choice(':count report needs changes|:count reports need changes', $n, ['count' => Khmer::digits($n)]), route('submissions.index')] : null,
+            ($n = Document::whereIn('registration_id', $placements->pluck('id'))->where('status', 'rejected')->count()) ? [trans_choice(':count document was rejected|:count documents were rejected', $n, ['count' => Khmer::digits($n)]), route('documents.index', ['status' => 'rejected'])] : null,
+            ! $placements->contains(fn ($p) => in_array($p->status, [...Registration::OPEN, ...Registration::PLACED], true)) ? [__('Apply for an internship program'), route('opportunities.index')] : null,
+        ]));
+
+        return view('dashboard.student', [
+            'user' => $user->loadMissing(['majorRecord', 'cohort']),
+            'current' => $current,
+            'completed' => $completed,
+            'applications' => $placements->whereIn('status', Registration::OPEN)->values(),
+            'todo' => $todo,
+            'events' => Meeting::where('intern_id', $user->id)->where('starts_at', '>=', now())->orderBy('starts_at')->limit(4)->get(),
+            'notices' => Announcement::visibleTo($user)->latest('published_at')->limit(3)->get(),
+        ]);
+    }
+
+    private function supervisor(User $user): View
+    {
+        $rows = PlacementProgress::for($user);
+        $ids = $rows->pluck('id');
+        $today = today(config('iis.timezone'));
+
+        return view('dashboard.supervisor', [
+            'rows' => $rows,
+            'stats' => [
+                'students' => $rows->count(),
+                'present' => Attendance::whereIn('registration_id', $ids)->whereDate('work_date', $today->toDateString())->count(),
+                'reports' => Report::whereIn('registration_id', $ids)->where('status', 'pending')->count(),
+                'documents' => Document::whereIn('registration_id', $ids)->where('status', 'submitted')->count(),
+                'attention' => $rows->where('attention', true)->count(),
+                'evaluations' => $rows->filter(fn ($p) => ! $p->evaluation && $p->elapsed >= 80)->count(),
+            ],
+            'events' => Meeting::where('supervisor_id', $user->id)->where('starts_at', '>=', now())->with('registration.intern')->orderBy('starts_at')->limit(5)->get(),
+            'notices' => Announcement::visibleTo($user)->latest('published_at')->limit(3)->get(),
         ]);
     }
 }

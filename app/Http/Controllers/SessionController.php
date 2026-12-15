@@ -32,7 +32,7 @@ class SessionController extends Controller
             $request->session()->forget('url.intended');
         }
 
-        return redirect()->intended(route($portal ? 'portal.index' : 'dashboard'));
+        return redirect()->intended(route('dashboard'));
     }
 
     public function destroy(Request $request): RedirectResponse

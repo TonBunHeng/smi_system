@@ -6,8 +6,10 @@ use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ImportController;
+use App\Http\Controllers\MyApplicationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PortalReportController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\ResourceController;
 use App\Http\Controllers\SessionController;
@@ -56,6 +58,10 @@ Route::middleware(['auth', 'active.role:admin,supervisor,intern'])->group(functi
     Route::delete('documents/{document}', [ResourceController::class, 'destroy'])->middleware('permission:documents,delete')->name('documents.destroy');
     Route::get('certificates', [ResourceController::class, 'certificates'])->middleware('permission:certificates,view')->name('certificates.index');
     Route::get('certificates/{certificate}', [ResourceController::class, 'print'])->middleware('permission:certificates,view')->name('certificates.print');
+    Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('profile/settings', [ProfileController::class, 'settings'])->name('profile.settings');
+    Route::put('profile/password', [ProfileController::class, 'password'])->middleware('throttle:6,1')->name('profile.password');
     Route::get('messages', [ChatController::class, 'index'])->middleware('permission:communication,view')->name('messages.index');
     Route::get('messages/{contact}', [ChatController::class, 'feed'])->middleware('permission:communication,view')->name('messages.feed');
     Route::post('messages', [ChatController::class, 'send'])->middleware(['throttle:60,1', 'permission:communication,create'])->name('messages.send');
@@ -74,6 +80,11 @@ Route::middleware(['auth', 'active.role:admin,supervisor,intern'])->group(functi
         Route::post('attendance/{placement}/punch', [AttendanceController::class, 'punch'])->middleware('permission:attendance,create')->name('attendance.punch');
         Route::match(['get', 'post'], 'attendance/{placement}/scan', [AttendanceController::class, 'scan'])->middleware(['signed', 'permission:attendance,create'])->name('attendance.scan');
         Route::post('submissions', [PortalReportController::class, 'submit'])->middleware('permission:reports,create')->name('submissions.store');
+        Route::get('my-applications', [MyApplicationController::class, 'index'])->middleware('permission:registrations,view')->name('my-applications.index');
+        Route::post('my-applications/{application}/cancel', [MyApplicationController::class, 'cancel'])->name('my-applications.cancel');
+        Route::get('profile/cv', [ProfileController::class, 'downloadCv'])->name('profile.cv');
+        Route::post('profile/cv', [ProfileController::class, 'uploadCv'])->middleware('throttle:10,1')->name('profile.cv.store');
+        Route::delete('profile/cv', [ProfileController::class, 'deleteCv'])->name('profile.cv.destroy');
         Route::post('report/{report}/resubmit', [PortalReportController::class, 'resubmit'])->middleware('permission:reports,edit')->name('reports.resubmit');
     });
     Route::middleware('active.role:supervisor,intern')->group(function () {
