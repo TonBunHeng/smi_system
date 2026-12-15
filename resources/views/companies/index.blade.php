@@ -39,9 +39,13 @@
               <span><a href="{{ route('companies.show', $company) }}">{{ $company->name }}</a><span class="sub">{{ $company->industry }}</span></span>
             </div>
           </td>
-          <td data-label="{{ __('Contact') }}">{{ $company->contact_name ?: '—' }}<span class="sub">{{ $company->phone ?: $company->email }}</span></td>
+          <td data-label="{{ __('Contact') }}">
+            @php($reach = $company->phone ?: $company->email)
+            @if($company->contact_name){{ $company->contact_name }}@if($reach)<span class="sub">{{ $reach }}</span>@endif
+            @else<span class="iis-break">{{ $reach ?: '—' }}</span>@endif
+          </td>
           <td data-label="{{ __('Programs') }}" class="num">{{ Khmer::digits($company->programs_count) }}</td>
-          <td data-label="{{ __('Students on placement') }}" class="num">{{ Khmer::digits($company->working_count) }}@if($company->max_interns)<span class="sub">{{ __('of :max', ['max' => Khmer::digits($company->max_interns)]) }}</span>@endif</td>
+          <td data-label="{{ __('Students on placement') }}" class="num text-nowrap">{{ Khmer::digits($company->working_count) }}@if($company->max_interns) <span class="iis-of">{{ __('of :max', ['max' => Khmer::digits($company->max_interns)]) }}</span>@endif</td>
           <td data-label="{{ __('Status') }}"><x-status :value="$company->status"/></td>
           <td class="actions">
             @if($access['edit'])<a class="iis-btn iis-btn-secondary iis-btn-sm" href="{{ route('companies.edit', $company) }}">{{ __('Edit') }}<span class="visually-hidden"> {{ $company->name }}</span></a>@endif
