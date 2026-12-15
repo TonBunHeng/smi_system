@@ -145,6 +145,27 @@ class AdminAccessTest extends TestCase
         $this->assertSoftDeleted('companies', ['id' => $id]);
     }
 
+    public function test_registration_requests_are_listed_and_decided_once(): void
+    {
+        $this->actingAs(User::where('role', 'admin')->firstOrFail());
+        $applicant = User::create(['name' => 'Sign Up', 'email' => 'signup@example.com', 'password' => 'secret123', 'role' => 'intern', 'status' => 'pending']);
+        $this->get('/registrations')->assertOk()->assertSee('Sign Up');
+        $this->get('/registrations?q=nobody')->assertOk()->assertDontSee('Sign Up');
+        $this->get('/registrations?role=supervisor')->assertOk()->assertDontSee('Sign Up');
+        $this->get('/registrations?tab=rejected')->assertOk()->assertDontSee('Sign Up');
+
+        $this->post("/registrations/$applicant->id/reject")->assertRedirect();
+        $this->assertSame('rejected', $applicant->fresh()->status);
+        $this->get('/registrations?tab=rejected')->assertOk()->assertSee('Sign Up');
+        $this->post("/registrations/$applicant->id/approve")->assertRedirect();
+        $this->assertSame('active', $applicant->fresh()->status);
+
+        // Active accounts are suspended from the account page, not rejected here.
+        $this->post("/registrations/$applicant->id/reject")->assertSessionHasErrors('user');
+        $this->post("/registrations/$applicant->id/approve")->assertSessionHasErrors('user');
+        $this->assertSame('active', $applicant->fresh()->status);
+    }
+
     public function test_an_admin_can_manage_programs(): void
     {
         $this->actingAs(User::where('role', 'admin')->firstOrFail());

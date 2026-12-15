@@ -1025,5 +1025,15 @@
     "Showing open programs that end by :date.": "កំពុងបង្ហាញកម្មវិធីដែលកំពុងបើក និងបញ្ចប់ត្រឹម :date។",
     "Students can apply until this date while the program is open.": "និស្សិតអាចដាក់ពាក្យរហូតដល់កាលបរិច្ឆេទនេះ នៅពេលកម្មវិធីកំពុងបើក។",
     "This program is open but is not accepting applications: it has ended, is full, or its company is not active.": "កម្មវិធីនេះកំពុងបើក ប៉ុន្តែមិនទទួលពាក្យស្នើសុំទេ៖ វាបានបញ្ចប់ ពេញចំនួន ឬក្រុមហ៊ុនមិនសកម្ម។",
-    "Waiting for review": "កំពុងរង់ចាំការពិនិត្យ"
+    "Waiting for review": "កំពុងរង់ចាំការពិនិត្យ",
+    ":name's registration was approved.": "ការចុះឈ្មោះរបស់ :name ត្រូវបានអនុម័ត។",
+    "Accounts created through the sign-up page wait here until an administrator approves them.": "គណនីដែលបានបង្កើតតាមទំព័រចុះឈ្មោះ រង់ចាំនៅទីនេះរហូតដល់អ្នកគ្រប់គ្រងអនុម័ត។",
+    "Major / cohort": "ឯកទេស / ជំនាន់",
+    "Only pending or rejected registrations can be approved.": "អាចអនុម័តបានតែការចុះឈ្មោះដែលកំពុងរង់ចាំ ឬត្រូវបានបដិសេធប៉ុណ្ណោះ។",
+    "Only pending registrations can be rejected. Suspend active accounts from the account page.": "អាចបដិសេធបានតែការចុះឈ្មោះដែលកំពុងរង់ចាំប៉ុណ្ណោះ។ សូមផ្អាកគណនីសកម្មពីទំព័រគណនី។",
+    "Registered": "កាលបរិច្ឆេទចុះឈ្មោះ",
+    "Registration approved: :name": "បានអនុម័តការចុះឈ្មោះ៖ :name",
+    "Registration rejected: :name": "បានបដិសេធការចុះឈ្មោះ៖ :name",
+    "Registration status": "ស្ថានភាពការចុះឈ្មោះ",
+    "Reject the registration of :name? They will not be able to sign in.": "បដិសេធការចុះឈ្មោះរបស់ :name? អ្នកនេះនឹងមិនអាចចូលប្រើប្រព័ន្ធបានទេ។"
 }
