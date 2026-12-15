@@ -39,9 +39,9 @@
       @forelse($programs as $program)
         <tr>
           <td data-label="{{ __('Program') }}"><a href="{{ route('programs.show', $program) }}">{{ $program->title }}</a><span class="sub">{{ $program->department ?: '—' }} · {{ $program->employment_type === 'part_time' ? __('Part time') : __('Full time') }}</span></td>
-          <td data-label="{{ __('Company') }}">{{ $program->company?->name ?? '—' }}</td>
-          <td data-label="{{ __('Period') }}">{{ Khmer::date($program->start_date) }} – {{ Khmer::date($program->end_date) }}</td>
-          <td data-label="{{ __('Placed') }}" class="num">{{ Khmer::digits($program->placed_count) }}<span class="sub">{{ __('of :max', ['max' => Khmer::digits($program->slots)]) }}</span></td>
+          <td data-label="{{ __('Company') }}" class="iis-col-company">{{ $program->company?->name ?? '—' }}</td>
+          <td data-label="{{ __('Period') }}"><span class="text-nowrap">{{ Khmer::date($program->start_date) }} –</span> <span class="text-nowrap">{{ Khmer::date($program->end_date) }}</span></td>
+          <td data-label="{{ __('Placed') }}" class="num text-nowrap">{{ Khmer::digits($program->placed_count) }} <span class="iis-of">{{ __('of :max', ['max' => Khmer::digits($program->slots)]) }}</span></td>
           <td data-label="{{ __('Waiting for review') }}" class="num">{{ Khmer::digits($program->waiting_count) }}</td>
           <td data-label="{{ __('Status') }}"><x-status :value="$program->status"/></td>
           <td class="actions">
