@@ -7,11 +7,15 @@
 </x-slot:header>
 @php
   $n = fn ($v) => Khmer::digits(number_format($v));
-  $mb = fn ($bytes) => Khmer::digits(number_format($bytes / 1048576, 1)).' MB';
+  $mb = fn ($bytes) => match (true) {
+      $bytes >= 1048576 => Khmer::digits(number_format($bytes / 1048576, 1)).' MB',
+      $bytes >= 1024 => Khmer::digits(number_format($bytes / 1024)).' KB',
+      default => Khmer::digits(number_format($bytes)).' B',
+  };
   $statuses = ['active', 'pending', 'inactive', 'rejected'];
   $max = max(1, $monthly->max('value'));
 @endphp
-<div class="iis-stats">
+<div class="iis-stats iis-stats-4">
   <x-stat :label="__('User accounts')" :value="$n($roles->flatten()->sum())"/>
   <x-stat :label="__('Signed in during the last 30 days')" :value="$n($signins)" tone="navy"/>
   <x-stat :label="__('Logged actions in the last 30 days')" :value="$n($activity)" tone="info"/>
@@ -35,6 +39,7 @@
     <x-card :title="__('Records')" flush>
       <div class="iis-table-wrap">
         <table class="iis-table">
+          <colgroup><col><col class="iis-col-num"><col class="iis-col-num"></colgroup>
           <thead><tr><th scope="col">{{ __('Record') }}</th><th scope="col" class="num">{{ __('Total') }}</th><th scope="col" class="num">{{ __('Deleted (restorable)') }}</th></tr></thead>
           <tbody>
           @foreach($records as $label => $count)
