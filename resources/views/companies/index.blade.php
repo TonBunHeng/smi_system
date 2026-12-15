@@ -1,83 +1,82 @@
-@extends('layouts.app') @section('title',__('Companies')) @section('mainclass','pg-companies') @section('content')
-<div class="stat-row">
-  <div class="stat-box"><span>{{ __('Total companies') }}</span><strong>{{ $stats['total'] }}</strong></div>
-  <div class="stat-box green"><span>{{ __('Active companies') }}</span><strong>{{ $stats['active'] }}</strong></div>
-  <div class="stat-box orange"><span>{{ __('Awaiting approval') }}</span><strong>{{ $stats['pending'] }}</strong></div>
-  <div class="stat-box yellow"><span>{{ __('Working students') }}</span><strong>{{ $stats['interns'] }}</strong></div>
-</div>
-<form class="toolbar" method="get">
-    <div class="sbox"><x-icon name="search" :size="18"/><input type="search" class="search" name="q" aria-label="{{ __('Search') }}" placeholder="{{ __('Search companies') }}…" value="{{ request('q') }}"></div>
-    <select class="sel" name="status" aria-label="{{ __('Status') }}" onchange="this.form.submit()">
-      <option value="">{{ __('Any status') }}</option>
-      @foreach(['active','pending','inactive'] as $k)<option value="{{ $k }}" @selected(request('status')===$k)>{{ \App\Support\Khmer::status($k) }}</option>@endforeach
-    </select>
-    @if($access['create'])
-      <button type="button" class="btn-blue" id="openAddCompany"><x-icon name="plus" :size="20"/> {{ __('Add company') }}</button>
-    @endif
-</form>
-<div class="list-panel">
-  <div class="table-scroll" tabindex="0"><table class="dtable">
-    <thead><tr><th></th><th></th><th>{{ __('Companies') }}</th><th>{{ __('Industry') }}</th><th>{{ __('Contact') }}</th><th>Intern</th><th>{{ __('Email') }}</th><th>{{ __('Status') }}</th><th>{{ __('Actions') }}</th></tr></thead>
-    <tbody>
-    @forelse($companies as $company)
-      <tr>
-        <td>{{ $companies->firstItem()+$loop->index }}</td>
-        <td><span class="logo-sq">@if($company->logo_url)<img src="{{ $company->logo_url }}" alt="">@else{{ mb_substr($company->name,0,1) }}@endif</span></td>
-        <td><a href="{{ route('companies.show',$company) }}">{{ $company->name }}</a></td>
-        <td data-label="{{ __('Industry') }}">{{ $company->industry }}</td>
-        <td data-label="{{ __('Contact') }}">{{ $company->contact_name ?: "—" }}</td>
-        <td data-label="{{ __('Student') }}"><strong>{{ $company->working_count }}</strong></td>
-        <td>{{ $company->email }}</td>
-        <td><span class="pill pill-{{ $company->status }}">{{ \App\Support\Khmer::status($company->status) }}</span></td>
-        <td class="text-nowrap">
-          @if($access['edit'])
-            <button type="button" class="icon-btn js-edit-company" data-id="{{ $company->id }}" data-company="{{ json_encode($company->only(['name','industry','email','contact_name','phone','contact_email','status','max_interns']),JSON_UNESCAPED_UNICODE) }}" data-logo="{{ $company->logo_url }}" title="{{ __('Edit') }}"><x-icon name="edit" :size="26"/></button>
-          @endif
-          @if($access['delete'])
-            <button type="button" class="icon-btn del js-delete" data-action="{{ route('companies.destroy',$company) }}" data-name="{{ $company->name }}" title="{{ __('Delete') }}"><x-icon name="trash" :size="26"/></button>
-          @endif
-        </td>
-      </tr>
-    @empty
-      <tr><td colspan="9" class="text-center py-4">{{ __('No companies') }}</td></tr>
-    @endforelse
-    </tbody>
-  </table></div>
-  <div class="px-4 pb-3 pt-2">{{ $companies->links('pagination::bootstrap-5') }}</div>
-</div>
-@include('companies._modal')
-@include('partials.delete-modal')
-@endsection
-@push('scripts')
-<script>
-(() => {
-  const el = document.getElementById('companyModal'), modal = new bootstrap.Modal(el), form = document.getElementById('companyForm');
-  const base = @json(route('companies.store')), $ = id => document.getElementById(id);
-  const preview = (src) => { const i = $('companyLogoPreview'); i.src = src || ''; i.hidden = !src; };
-  function open(mode, d = {}, id = '', logo = '') {
-    form.reset(); preview(logo);
-    $('companyMode').value = mode; $('companyId').value = id;
-    $('companyTitle').textContent = mode === 'edit' ? '{{ __('Edit') }}' : '{{ __('New company') }}';
-    form.action = mode === 'edit' ? base + '/' + id : base;
-    $('companyMethod').value = 'PUT'; $('companyMethod').disabled = mode !== 'edit';
-    const map = {name:'c_name',industry:'c_industry',email:'c_email',contact_name:'c_contact',phone:'c_phone',contact_email:'c_contact_email',status:'c_status',max_interns:'c_max'};
-    Object.entries(map).forEach(([k, f]) => { if (d[k] !== undefined && d[k] !== null) $(f).value = d[k]; });
-    modal.show();
-  }
-  $('openAddCompany')?.addEventListener('click', () => open('add'));
-  document.querySelectorAll('.js-edit-company').forEach(b => b.onclick = () => open('edit', JSON.parse(b.dataset.company), b.dataset.id, b.dataset.logo));
-  $('companyLogo').onchange = e => { const f = e.target.files[0]; if (f) preview(URL.createObjectURL(f)); };
-  $('addIndustry').onclick = () => { const v = (prompt('{{ __('New industry') }}') || '').trim(); if (!v) return;
-    const s = $('c_industry'); let o = [...s.options].find(x => x.value.toLowerCase() === v.toLowerCase());
-    if (!o) { o = new Option(v, v); s.add(o); } s.value = o.value; };
-  const dm = new bootstrap.Modal($('deleteModal'));
-  document.querySelectorAll('.js-delete').forEach(b => b.onclick = () => { $('deleteForm').action = b.dataset.action; $('deleteName').textContent = b.dataset.name; dm.show(); });
-  @if($errors->any() && old('_mode'))
-    open(@json(old('_mode')), {}, @json(old('_id')));
-    @foreach(['name'=>'c_name','industry'=>'c_industry','email'=>'c_email','contact_name'=>'c_contact','phone'=>'c_phone','contact_email'=>'c_contact_email','status'=>'c_status','max_interns'=>'c_max'] as $k=>$f) $('{{ $f }}').value = @json(old($k,'')); @endforeach
-  @elseif(request('edit'))
-    document.querySelector('.js-edit-company[data-id="{{ (int)request('edit') }}"]')?.click();
+@extends('layouts.app')
+@use('App\Support\Khmer')
+@use('App\Support\Status')
+@section('title', __('Companies / Institutions'))
+@section('page-head')
+<x-page-header :title="__('Companies / Institutions')" :subtitle="__('Partner organisations that host internship programs.')">
+  @if($access['create'])
+    <x-slot:actions><button type="button" class="iis-btn" data-dialog="company-dialog"><x-icon name="plus" :size="16"/> {{ __('Add company') }}</button></x-slot:actions>
   @endif
-})();
-</script>
-@endpush
+</x-page-header>
+@endsection
+@section('content')
+<div class="iis-stats">
+  <x-stat :label="__('Total companies')" :value="Khmer::digits($stats['total'])"/>
+  <x-stat :label="__('Active companies')" :value="Khmer::digits($stats['active'])" :href="route('companies.index', ['status' => 'active'])" tone="navy"/>
+  <x-stat :label="__('Awaiting approval')" :value="Khmer::digits($stats['pending'])" :href="route('companies.index', ['status' => 'pending'])" :tone="$stats['pending'] ? 'warning' : null"/>
+  <x-stat :label="__('Students on placement')" :value="Khmer::digits($stats['interns'])" tone="info"/>
+</div>
+@error('company')<div class="iis-alert iis-alert-danger" role="alert">{{ $message }}</div>@enderror
+<x-card flush>
+  <x-slot:filters>
+    <x-search-filter :placeholder="__('Company, industry or contact')">
+      <div class="iis-field"><label for="f-industry">{{ __('Industry') }}</label>
+        <select class="iis-select" id="f-industry" name="industry"><option value="">{{ __('All industries') }}</option>@foreach($industries as $industry)<option value="{{ $industry }}" @selected(request('industry') === $industry)>{{ $industry }}</option>@endforeach</select></div>
+      <div class="iis-field"><label for="f-status">{{ __('Status') }}</label>
+        <select class="iis-select" id="f-status" name="status"><option value="">{{ __('All statuses') }}</option>@foreach(['active', 'pending', 'inactive'] as $s)<option value="{{ $s }}" @selected(request('status') === $s)>{{ Status::label($s) }}</option>@endforeach</select></div>
+    </x-search-filter>
+  </x-slot:filters>
+  <div class="iis-table-wrap">
+    <table class="iis-table stack">
+      <thead><tr>
+        <th scope="col">{{ __('Company') }}</th><th scope="col">{{ __('Contact') }}</th><th scope="col" class="num">{{ __('Programs') }}</th>
+        <th scope="col" class="num">{{ __('Students on placement') }}</th><th scope="col">{{ __('Status') }}</th><th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th>
+      </tr></thead>
+      <tbody>
+      @forelse($companies as $company)
+        <tr>
+          <td data-label="{{ __('Company') }}">
+            <div class="iis-entity">
+              @if($company->logo_url)<img class="iis-logo" src="{{ $company->logo_url }}" alt="">@else<span class="iis-logo" aria-hidden="true">{{ mb_strtoupper(mb_substr($company->name, 0, 1)) }}</span>@endif
+              <span><a href="{{ route('companies.show', $company) }}">{{ $company->name }}</a><span class="sub">{{ $company->industry }}</span></span>
+            </div>
+          </td>
+          <td data-label="{{ __('Contact') }}">{{ $company->contact_name ?: '—' }}<span class="sub">{{ $company->phone ?: $company->email }}</span></td>
+          <td data-label="{{ __('Programs') }}" class="num">{{ Khmer::digits($company->programs_count) }}</td>
+          <td data-label="{{ __('Students on placement') }}" class="num">{{ Khmer::digits($company->working_count) }}@if($company->max_interns)<span class="sub">{{ __('of :max', ['max' => Khmer::digits($company->max_interns)]) }}</span>@endif</td>
+          <td data-label="{{ __('Status') }}"><x-status :value="$company->status"/></td>
+          <td class="actions">
+            @if($access['edit'])<a class="iis-btn iis-btn-secondary iis-btn-sm" href="{{ route('companies.edit', $company) }}">{{ __('Edit') }}<span class="visually-hidden"> {{ $company->name }}</span></a>@endif
+            @if($access['delete'] && ! $company->programs_count)
+              <form method="post" action="{{ route('companies.destroy', $company) }}" class="d-inline" data-confirm="{{ __('Delete :name?', ['name' => $company->name]) }}">@csrf @method('DELETE')<button class="iis-btn iis-btn-danger iis-btn-sm">{{ __('Delete') }}<span class="visually-hidden"> {{ $company->name }}</span></button></form>
+            @endif
+          </td>
+        </tr>
+      @empty
+        <tr><td colspan="6"><x-empty :title="__('No companies')" :message="$access['create'] ? __('Add the first partner company.') : null"/></td></tr>
+      @endforelse
+      </tbody>
+    </table>
+  </div>
+  @if($companies->hasPages())
+    <x-slot:footer>
+      <span>{{ __('Showing :from–:to of :total', ['from' => $companies->firstItem(), 'to' => $companies->lastItem(), 'total' => $companies->total()]) }}</span>
+      {{ $companies->links('pagination::bootstrap-5') }}
+    </x-slot:footer>
+  @endif
+</x-card>
+
+@if($access['create'])
+<dialog class="iis-dialog iis-dialog-wide" id="company-dialog" aria-labelledby="company-title" @if($errors->hasAny(['name', 'industry', 'email', 'phone', 'contact_name', 'contact_email', 'status', 'max_interns', 'address', 'logo', 'description'])) data-open @endif>
+<form method="post" action="{{ route('companies.store') }}" enctype="multipart/form-data">
+  @csrf
+  <h2 id="company-title">{{ __('Add company') }}</h2>
+  <div class="iis-dialog-body">@include('companies.form')</div>
+  <div class="iis-form-actions">
+    <button type="button" class="iis-btn iis-btn-secondary" data-close>{{ __('Back') }}</button>
+    <button class="iis-btn" type="submit">{{ __('Save') }}</button>
+  </div>
+</form>
+</dialog>
+@endif
+@endsection

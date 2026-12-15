@@ -133,10 +133,12 @@ class AdminAccessTest extends TestCase
         $this->post("/registrations/$admin->id/reject")->assertForbidden();
 
         $company = ['name' => 'Example', 'industry' => 'IT', 'status' => 'active'];
-        $this->post('/companies', $company)->assertRedirect('/companies');
+        $this->post('/companies', $company)->assertRedirect();
         $id = Company::where('name', 'Example')->firstOrFail()->id;
+        $this->get("/companies/$id")->assertOk()->assertSee('Example');
+        $this->get("/companies/$id/edit")->assertOk();
         $company['name'] = 'Updated';
-        $this->put("/companies/$id", $company)->assertRedirect('/companies');
+        $this->put("/companies/$id", $company)->assertRedirect("/companies/$id");
         $this->assertDatabaseHas('companies', $company);
         $this->delete("/companies/$id")->assertRedirect('/companies');
         $this->assertSoftDeleted('companies', ['id' => $id]);

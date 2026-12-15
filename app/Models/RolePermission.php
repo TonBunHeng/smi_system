@@ -42,6 +42,13 @@ class RolePermission extends Model
         'activity' => 'Activity logs',
     ];
 
+    protected static function booted(): void
+    {
+        $forget = fn (self $row) => app()->forgetInstance('iis.permissions.'.$row->role);
+        static::saved($forget);
+        static::deleted($forget);
+    }
+
     /** [view, create, edit, delete] for each role until the Super Admin saves the role. */
     private const DEFAULTS = [
         'admin' => [],
@@ -75,7 +82,12 @@ class RolePermission extends Model
         if ($role === Role::SuperAdmin->value) {
             return collect(self::MODULES)->map(fn () => array_fill_keys(array_keys(self::ACTIONS), true))->all();
         }
-        $rows = static::where('role', $role)->get()->keyBy('module');
+        // Read once per request; saving or deleting a row clears it.
+        $key = 'iis.permissions.'.$role;
+        if (! app()->bound($key)) {
+            app()->instance($key, static::where('role', $role)->get()->keyBy('module'));
+        }
+        $rows = app($key);
 
         return collect(self::defaults($role))->map(fn ($default, $module) => isset($rows[$module]) ? [
             'view' => $rows[$module]->can_view, 'create' => $rows[$module]->can_create,

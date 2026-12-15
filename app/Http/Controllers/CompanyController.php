@@ -14,23 +14,23 @@ class CompanyController extends Controller
 {
     public function index(Request $request): View
     {
-        $q = $request->string('q');
-        $status = $request->string('status');
-        $industries = collect(['IT', 'Finance', 'Marketing'])
-            ->merge(Company::whereNotNull('industry')->distinct()->pluck('industry'))
-            ->unique()->values();
+        $q = trim((string) $request->query('q', ''));
+        $status = in_array($request->query('status'), ['active', 'pending', 'inactive'], true) ? $request->query('status') : null;
 
         return view('companies.index', [
             'stats' => [
                 'total' => Company::count(),
                 'active' => Company::where('status', 'active')->count(),
                 'pending' => Company::where('status', 'pending')->count(),
-                'interns' => Registration::whereIn('status', Registration::PLACED)->count(),
+                'interns' => Registration::whereIn('status', Registration::ACTIVE)->count(),
             ],
-            'companies' => Company::withCount(['registrations as working_count' => fn ($x) => $x->whereIn('registrations.status', Registration::ACTIVE)])->when($q->isNotEmpty(), fn ($x) => $x->where('name', 'like', "%{$q}%"))
-                ->when($status->isNotEmpty(), fn ($x) => $x->where('status', $status))
-                ->latest()->paginate(10)->withQueryString(),
-            'industries' => $industries,
+            'companies' => Company::withCount(['programs', 'registrations as working_count' => fn ($x) => $x->whereIn('registrations.status', Registration::ACTIVE)])
+                ->when($q !== '', fn ($x) => $x->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('industry', 'like', "%{$q}%")->orWhere('contact_name', 'like', "%{$q}%")))
+                ->when($status, fn ($x) => $x->where('status', $status))
+                ->when($request->filled('industry'), fn ($x) => $x->where('industry', $request->query('industry')))
+                ->orderBy('name')->paginate(15)->withQueryString(),
+            'industries' => $this->industries(),
+            'record' => new Company(['status' => 'active']),
         ]);
     }
 
@@ -41,27 +41,39 @@ class CompanyController extends Controller
             $data['logo'] = $request->file('logo')->store('logos', 'public');
         }
         $c = Company::create($data);
-        AppNotification::notify('company', 'ក្រុមហ៊ុន '.$c->name.' ចូលជាដៃគូ');
+        AppNotification::notify('company', __('New partner company: :name', ['name' => $c->name]));
 
-        return redirect()->route('companies.index')->with('success', 'Company created.');
+        return redirect()->route('companies.show', $c)->with('success', __('Company created.'));
     }
 
     public function show(Company $company): View
     {
+        $company->loadCount('programs');
         $regs = fn () => Registration::whereHas('program', fn ($q) => $q->where('company_id', $company->id));
-        $working = $regs()->whereIn('status', Registration::ACTIVE)->with(['intern', 'program'])->get();
-        $completed = $regs()->where('status', 'completed')->count();
-        $rejected = $regs()->where('status', 'rejected')->count();
-        $rate = ($completed + $rejected) > 0 ? round($completed / ($completed + $rejected) * 100).'%' : '-';
+        $finished = $regs()->whereIn('status', ['completed', 'cancelled'])->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $completed = (int) ($finished['completed'] ?? 0);
+        $ended = $completed + (int) ($finished['cancelled'] ?? 0);
 
-        return view('companies.show', compact('company', 'working', 'completed', 'rate'));
+        return view('companies.show', [
+            'company' => $company,
+            'working' => $regs()->whereIn('status', Registration::ACTIVE)->with(['intern', 'program', 'supervisor'])->get(),
+            'programs' => $company->programs()->withCount(['registrations as placed_count' => fn ($q) => $q->whereIn('status', Registration::PLACED)])->latest('start_date')->get(),
+            'completed' => $completed,
+            'rate' => $ended ? round($completed / $ended * 100) : null,
+        ]);
+    }
+
+    public function edit(Company $company): View
+    {
+        return view('academic.edit', ['title' => __('Edit company'), 'record' => $company, 'form' => 'companies.form',
+            'action' => route('companies.update', $company), 'back' => route('companies.show', $company), 'industries' => $this->industries()]);
     }
 
     public function suspend(Company $company): RedirectResponse
     {
         $company->update(['status' => $company->status === 'inactive' ? 'active' : 'inactive']);
 
-        return back()->with('success', 'Company status updated.');
+        return back()->with('success', __('Company status updated.'));
     }
 
     public function update(Request $request, Company $company): RedirectResponse
@@ -75,7 +87,7 @@ class CompanyController extends Controller
         }
         $company->update($data);
 
-        return redirect()->route('companies.index')->with('success', 'Company updated.');
+        return redirect()->route('companies.show', $company)->with('success', __('Company updated.'));
     }
 
     public function destroy(Company $company): RedirectResponse
@@ -88,10 +100,15 @@ class CompanyController extends Controller
         return redirect()->route('companies.index')->with('success', __('Company deleted.'));
     }
 
+    private function industries()
+    {
+        return Company::whereNotNull('industry')->distinct()->orderBy('industry')->pluck('industry');
+    }
+
     private function validated(Request $r): array
     {
         return $r->validate([
-            'logo' => 'nullable|image|max:2048',
+            'logo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'name' => 'required|string|max:180',
             'industry' => 'required|string|max:120',
             'email' => 'nullable|email|max:180',
@@ -101,7 +118,7 @@ class CompanyController extends Controller
             'status' => 'required|in:pending,active,inactive',
             'max_interns' => 'nullable|integer|min:0',
             'address' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
+            'description' => 'nullable|string|max:5000',
         ]);
     }
 }

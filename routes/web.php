@@ -38,7 +38,7 @@ Route::middleware(['auth', 'active.role:admin'])->group(function () {
 
     Route::middleware('permission:companies')->group(function () {
         Route::post('companies/{company}/suspend', [CompanyController::class, 'suspend'])->name('companies.suspend');
-        Route::resource('companies', CompanyController::class)->except(['create', 'edit']);
+        Route::resource('companies', CompanyController::class)->except(['create']);
     });
 
     Route::middleware('permission:programs')->group(function () {
