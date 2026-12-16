@@ -53,7 +53,9 @@ class DashboardController extends Controller
         $applied = Registration::where('created_at', '>=', $months->first()->copy()->utc())->pluck('created_at')
             ->countBy(fn ($date) => $date->timezone(config('iis.timezone'))->format('Y-m'));
 
+        // Each figure and list shows only when the administrator may open the module it comes from.
         return view('dashboard.admin', [
+            'can' => collect(['users', 'registrations', 'companies', 'programs'])->mapWithKeys(fn ($m) => [$m => $can($m)])->all(),
             'stats' => [
                 'students' => User::where('role', 'intern')->where('status', 'active')->count(),
                 'active' => $sum(Registration::ACTIVE),

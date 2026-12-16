@@ -4,20 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Attendance;
 use App\Models\Registration;
+use App\Services\AttendanceService;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 
 class AttendanceController extends Controller
 {
-    /** How long an attendance QR code stays valid. */
-    private const CODE_MINUTES = 5;
+    public function __construct(private AttendanceService $attendance) {}
 
     public function index(Request $request)
     {
@@ -51,7 +49,7 @@ class AttendanceController extends Controller
     /** An administrator records a shift that was not captured, for example when the QR code could not be used. */
     public function store(Request $request)
     {
-        $data = $this->times($request, ['registration_id' => 'required|integer|exists:registrations,id', 'work_date' => 'required|date|before_or_equal:today']);
+        $data = $this->attendance->times($request, ['registration_id' => 'required|integer|exists:registrations,id', 'work_date' => 'required|date|before_or_equal:today']);
         $placement = Registration::findOrFail($data['registration_id']);
         abort_unless($placement->isActive(), 422, __('Assignment has ended.'));
         if ($placement->attendance()->where('work_date', $data['work_date'])->exists()) {
@@ -68,39 +66,18 @@ class AttendanceController extends Controller
     /** Correct the times of a shift. The reason and the person are kept on the record and in the activity log. */
     public function update(Request $request, Attendance $attendance)
     {
-        $user = $request->user();
-        if (! $user->isAdministrator()) {
-            $attendance->registration->authorizeAccess($user, true);
-        }
-        $data = $this->times($request, [], $attendance->work_date);
-        $attendance->update(['checked_in' => $data['checked_in'], 'checked_out' => $data['checked_out'],
-            'corrected_by' => $user->id, 'corrected_at' => now(), 'note' => $data['note']]);
+        $this->attendance->correct($request, $request->user(), $attendance);
 
         return back()->with('success', __('Attendance corrected.'));
     }
 
-    /** Validate check-in and check-out times entered in Cambodian time and convert them to UTC. */
-    private function times(Request $request, array $rules, ?string $day = null): array
-    {
-        $data = $request->validate($rules + [
-            'check_in' => 'required|date_format:H:i', 'check_out' => 'nullable|date_format:H:i|after:check_in', 'note' => 'required|string|max:500',
-        ]);
-        $day ??= $data['work_date'];
-        $at = fn ($time) => $time ? Carbon::parse("$day $time", config('iis.timezone'))->utc() : null;
-
-        return $data + ['checked_in' => $at($data['check_in']), 'checked_out' => $at($data['check_out'] ?? null)];
-    }
-
     public function code(Request $request, Registration $placement)
     {
-        $placement->authorizeAccess($request->user(), true);
-        $action = $placement->attendance()->whereNull('checked_out')->exists() ? 'out' : 'in';
-        $expires = now()->addMinutes(self::CODE_MINUTES);
-        $url = URL::temporarySignedRoute('attendance.scan', $expires, ['placement' => $placement, 'action' => $action]);
+        ['action' => $action, 'url' => $url, 'expires' => $expires] = $this->attendance->code($request->user(), $placement);
         $svg = (new Writer(new ImageRenderer(new RendererStyle(320), new SvgImageBackEnd)))->writeString($url);
         $placement->load(['intern', 'program.company']);
 
-        return response()->view('portal.code', compact('placement', 'action', 'url', 'svg', 'expires') + ['minutes' => self::CODE_MINUTES])
+        return response()->view('portal.code', compact('placement', 'action', 'url', 'svg', 'expires') + ['minutes' => AttendanceService::CODE_MINUTES])
             ->header('Cache-Control', 'no-store');
     }
 
@@ -126,22 +103,7 @@ class AttendanceController extends Controller
 
     private function record(Request $request, Registration $placement, string $action, string $method)
     {
-        $row = DB::transaction(function () use ($placement, $action, $method, $request) {
-            $p = Registration::lockForUpdate()->findOrFail($placement->id);
-            $p->authorizeAccess($request->user(), true);
-            $day = now(config('iis.timezone'))->toDateString();
-            $open = $p->attendance()->whereNull('checked_out')->first();
-            if ($action === 'out' && $open) {
-                $open->update(['checked_out' => now()]);
-
-                return $open;
-            }
-            if ($action !== 'in' || $open || $p->attendance()->where('work_date', $day)->exists()) {
-                throw ValidationException::withMessages(['attendance' => __('Check the attendance history. Only one shift per day is allowed.')]);
-            }
-
-            return $p->attendance()->create(['work_date' => $day, 'checked_in' => now(), 'method' => $method]);
-        });
+        $row = $this->attendance->record($request->user(), $placement, $action, $method);
         if ($request->is('api/*')) {
             return response()->json($row);
         }

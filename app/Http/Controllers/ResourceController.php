@@ -6,7 +6,7 @@ use App\Models\AppNotification;
 use App\Models\Certificate;
 use App\Models\Document;
 use App\Models\Registration;
-use App\Support\Status;
+use App\Services\DocumentService;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -37,20 +37,7 @@ class ResourceController extends Controller
 
     public function upload(Request $request)
     {
-        $data = $request->validate(['registration_id' => 'required|integer', 'kind' => 'required|in:'.implode(',', array_keys(Document::KINDS)),
-            'file' => 'required|file|mimes:pdf,doc,docx,jpg,png|max:5120']);
-        $placement = Registration::findOrFail($data['registration_id']);
-        $placement->authorizeAccess($request->user(), true);
-        $file = $data['file'];
-        $path = $file->store('documents', 'local');
-        abort_unless($path, 500);
-        try {
-            Document::create(['registration_id' => $placement->id, 'kind' => $data['kind'], 'uploaded_by' => $request->user()->id,
-                'name' => mb_substr(basename($file->getClientOriginalName()), 0, 180), 'path' => $path]);
-        } catch (\Throwable $e) {
-            Storage::disk('local')->delete($path);
-            throw $e;
-        }
+        app(DocumentService::class)->upload($request, $request->user());
 
         return back()->with('success', __('Saved.'));
     }
@@ -66,22 +53,14 @@ class ResourceController extends Controller
     /** An administrator or the supervisor marks a document as verified or rejected, with an optional note. */
     public function review(Request $request, Document $document)
     {
-        $user = $request->user();
-        abort_if($user->isStudent(), 403);
-        $document->registration->authorizeAccess($user);
-        $data = $request->validate(['status' => 'required|in:verified,rejected', 'reason' => 'nullable|string|max:500']);
-        $document->update(['status' => $data['status'], 'reviewed_by' => $user->id, 'reviewed_at' => now(), 'review_note' => $data['reason'] ?? null]);
-        AppNotification::notifyUser($document->registration->intern_id, 'info', $document->name.' · '.Status::label($data['status']), $data['reason'] ?? null);
+        app(DocumentService::class)->review($request, $request->user(), $document);
 
         return back()->with('success', __('Saved.'));
     }
 
     public function destroy(Request $request, Document $document)
     {
-        $document->registration->authorizeAccess($request->user(), true);
-        abort_unless($request->user()->isAdministrator() || $document->uploaded_by === $request->user()->id, 403);
-        abort_if($document->status === 'verified' && ! $request->user()->isAdministrator(), 403);
-        $document->delete(); // soft delete: the file is kept so the document can be restored
+        app(DocumentService::class)->delete($request->user(), $document);
 
         return back()->with('success', __('Deleted.'));
     }

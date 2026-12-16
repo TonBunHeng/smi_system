@@ -43,6 +43,30 @@ class DashboardProfileTest extends TestCase
             ->assertSee(__('You do not have a placement yet'))->assertSee(__('Applications in progress'));
     }
 
+    public function test_admin_dashboard_shows_only_permitted_modules(): void
+    {
+        $placement = Registration::where('intern_id', $this->person('intern')->id)->firstOrFail();
+        $applicant = User::create(['name' => 'Hidden Applicant', 'email' => 'hidden@example.com', 'password' => 'password', 'role' => 'intern', 'status' => 'active']);
+        Registration::create(['intern_id' => $applicant->id, 'program_id' => $placement->program_id, 'status' => 'pending', 'applied_at' => today()]);
+        // An admin limited to companies sees company figures but no student, placement or program data.
+        foreach (array_keys(RolePermission::MODULES) as $module) {
+            RolePermission::create(['role' => 'admin', 'module' => $module, 'can_view' => $module === 'companies']);
+        }
+
+        $page = $this->actingAs($this->person('admin'))->get('/')->assertOk()
+            ->assertSee(__('Partner companies'))->assertSee(route('companies.index'))
+            ->assertDontSee('Hidden Applicant')->assertDontSee($placement->intern->name)
+            ->assertDontSee(__('Active students'))->assertDontSee(__('Latest applications'))
+            ->assertDontSee(__('Internships by status'))->assertDontSee(__('Programs ending within 30 days'));
+        foreach (['users.index', 'assignments.index', 'registrations.applications', 'progress.index', 'programs.index'] as $route) {
+            $page->assertDontSee(route($route).'"', false);
+        }
+
+        // The Super Admin still sees everything.
+        $this->actingAs(User::where('role', 'super_admin')->firstOrFail())->get('/')->assertOk()
+            ->assertSee('Hidden Applicant')->assertSee(__('Internships by status'));
+    }
+
     public function test_profile_details_and_cv_are_managed_by_the_owner(): void
     {
         Storage::fake('local');
