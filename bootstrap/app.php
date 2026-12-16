@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Middleware\ApiLocale;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\Preferences;
 use App\Http\Middleware\RequireActiveRole;
+use App\Support\ApiErrors;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [Preferences::class]);
+        $middleware->api(prepend: [ApiLocale::class]);
         $middleware->redirectGuestsTo(fn (Request $r) => $r->is('attendance/*/scan', 'portal', 'submissions') ? route('portal.login') : route('login'));
         $middleware->alias([
             'active.role' => RequireActiveRole::class,
@@ -28,4 +31,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson()
         );
+        // The mobile API answers every error in one JSON shape, without debug details.
+        $exceptions->render(fn (Throwable $e, Request $request) => $request->is('api/*') ? ApiErrors::render($e) : null);
     })->create();

@@ -61,7 +61,8 @@ class InternApiTest extends TestCase
         $this->getJson('/api/programs')->assertForbidden();
         $intern->update(['status' => 'inactive']);
         Auth::forgetGuards();
-        $this->getJson('/api/profile')->assertForbidden();
+        // A suspended account's token is revoked: 401 tells the app to sign out.
+        $this->getJson('/api/profile')->assertUnauthorized()->assertJsonPath('code', 'account_inactive');
     }
 
     public function test_interns_can_submit_a_draft_and_manage_private_cvs(): void

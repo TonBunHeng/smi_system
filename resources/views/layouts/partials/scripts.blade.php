@@ -11,6 +11,7 @@
 </dialog>
 
 <script src="{{ asset('lib/bootstrap/bootstrap.bundle.min.js') }}"></script>
+@if(session('success'))<x-alert-autohide/>@endif
 <script>
 // Forms with data-confirm ask for confirmation in an accessible dialog before submitting.
 (() => {
@@ -41,16 +42,53 @@
     if (closer) closer.closest('dialog').close();
   });
   document.querySelectorAll('dialog[data-open]').forEach(d => d.showModal());
-  // Sidebar groups open and close on click. Remember the user's choice; the group of the current page always starts open.
-  const navKey = 'iis.nav.groups';
-  let navState = {};
-  try { navState = JSON.parse(localStorage.getItem(navKey)) || {}; } catch (e) { navState = {}; }
-  document.querySelectorAll('.iis-nav-group').forEach(group => {
-    const name = group.dataset.group;
-    if (!group.hasAttribute('data-current') && name in navState) group.open = navState[name];
-    group.addEventListener('toggle', () => {
-      navState[name] = group.open;
-      try { localStorage.setItem(navKey, JSON.stringify(navState)); } catch (e) { /* storage unavailable: state is not remembered */ }
+  // A tab row that scrolls sideways starts with the current tab in view.
+  document.querySelectorAll('.iis-tabs [aria-current="page"]').forEach(tab => {
+    const row = tab.closest('.iis-tabs');
+    const over = tab.getBoundingClientRect().right - row.getBoundingClientRect().right;
+    if (over > 0) row.scrollLeft += over + 16;
+  });
+  // Sidebar groups work as an accordion: opening one closes the others, with a short height animation
+  // ("reduce motion" toggles instantly). The group of the current page starts open; on pages outside the
+  // menu, the last group the user opened is shown.
+  const navKey = 'iis.nav.open';
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const groups = [...document.querySelectorAll('.iis-nav-group')];
+  const animations = new WeakMap();
+  const setOpen = (group, open) => {
+    const items = group.querySelector('.iis-nav-items');
+    const isOpen = group.open && group.dataset.closing !== '1';
+    if (open === isOpen) return;
+    animations.get(group)?.cancel();
+    if (reduceMotion.matches || !items.animate) {
+      group.open = open;
+      delete group.dataset.closing;
+      return;
+    }
+    // A closed group starts from zero (browsers may still report its full size while closed).
+    const from = group.open ? items.offsetHeight : 0;
+    if (open) { delete group.dataset.closing; group.open = true; } else { group.dataset.closing = '1'; }
+    const to = open ? items.scrollHeight : 0;
+    const animation = items.animate([{height: from + 'px', opacity: open ? 0.4 : 1}, {height: to + 'px', opacity: open ? 1 : 0.4}],
+      {duration: 200, easing: 'ease-out'});
+    animations.set(group, animation);
+    animation.onfinish = () => {
+      animations.delete(group);
+      if (!open) { group.open = false; delete group.dataset.closing; }
+    };
+  };
+  if (!groups.some(group => group.hasAttribute('data-current'))) {
+    let last = null;
+    try { last = localStorage.getItem(navKey); } catch (e) { /* storage unavailable */ }
+    groups.forEach(group => { group.open = group.dataset.group === last; });
+  }
+  groups.forEach(group => {
+    group.querySelector('summary').addEventListener('click', event => {
+      event.preventDefault();
+      const open = !(group.open && group.dataset.closing !== '1');
+      if (open) groups.forEach(other => { if (other !== group) setOpen(other, false); });
+      setOpen(group, open);
+      try { open ? localStorage.setItem(navKey, group.dataset.group) : localStorage.removeItem(navKey); } catch (e) { /* storage unavailable */ }
     });
   });
   document.querySelector('.iis-nav [aria-current]')?.scrollIntoView({block: 'nearest'});

@@ -1,6 +1,11 @@
+@use('App\Support\Khmer')
 <x-app-layout :title="__('Majors')">
+<x-slot:header>
+<x-page-header :title="__('Majors')" :subtitle="__('Each major belongs to a department. Cohorts are created for a major.')"/>
+</x-slot:header>
+@php($filtered = request()->filled('department'))
 <div class="iis-grid iis-grid-aside">
-  <x-card :title="__('Majors')" flush>
+  <x-card :title="trans_choice(':count major|:count majors', $majors->count(), ['count' => Khmer::digits($majors->count())])" flush>
     <x-slot:filters>
       <form method="get" class="iis-filter">
         <div class="iis-field">
@@ -11,19 +16,19 @@
           </select>
         </div>
         <button class="iis-btn iis-btn-secondary" type="submit">{{ __('Apply') }}</button>
+        @if($filtered)<a class="iis-btn iis-btn-link" href="{{ route('majors.index') }}">{{ __('Reset') }}</a>@endif
       </form>
     </x-slot:filters>
     <div class="iis-table-wrap">
       <table class="iis-table stack">
-        <thead><tr><th scope="col">{{ __('Code') }}</th><th scope="col">{{ __('Name') }}</th><th scope="col">{{ __('Department') }}</th><th scope="col" class="num">{{ __('Cohorts') }}</th><th scope="col" class="num">{{ __('Students') }}</th><th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th></tr></thead>
+        <thead><tr><th scope="col">{{ __('Name') }}</th>@unless($filtered)<th scope="col">{{ __('Department') }}</th>@endunless<th scope="col" class="num">{{ __('Cohorts') }}</th><th scope="col" class="num">{{ __('Students') }}</th><th scope="col" class="actions"><span class="visually-hidden">{{ __('Actions') }}</span></th></tr></thead>
         <tbody>
         @forelse($majors as $item)
           <tr>
-            <td data-label="{{ __('Code') }}">{{ $item->code ?: '—' }}</td>
-            <td data-label="{{ __('Name') }}">{{ $item->name }}</td>
-            <td data-label="{{ __('Department') }}">{{ $item->department->name }}</td>
-            <td data-label="{{ __('Cohorts') }}" class="num">{{ $item->cohorts_count }}</td>
-            <td data-label="{{ __('Students') }}" class="num">{{ $item->students_count }}</td>
+            <td data-label="{{ __('Name') }}">{{ $item->name }}@if($item->code)<span class="sub">{{ __('Code') }}: {{ $item->code }}</span>@endif</td>
+            @unless($filtered)<td data-label="{{ __('Department') }}"><a href="{{ route('majors.index', ['department' => $item->department_id]) }}">{{ $item->department->name }}</a></td>@endunless
+            <td data-label="{{ __('Cohorts') }}" class="num">{{ Khmer::digits($item->cohorts_count) }}</td>
+            <td data-label="{{ __('Students') }}" class="num">{{ Khmer::digits($item->students_count) }}</td>
             <td class="actions">
               @if($access['edit'])<a class="iis-btn iis-btn-secondary iis-btn-sm" href="{{ route('majors.edit', $item) }}">{{ __('Edit') }}<span class="visually-hidden"> {{ $item->name }}</span></a>@endif
               @if($access['delete'] && ! ($item->cohorts_count + $item->students_count))
@@ -32,7 +37,7 @@
             </td>
           </tr>
         @empty
-          <tr><td colspan="6"><x-empty :message="$departments->isEmpty() ? __('Add a department first.') : __('Add the first major.')"/></td></tr>
+          <tr><td colspan="{{ $filtered ? 4 : 5 }}"><x-empty :message="$departments->isEmpty() ? __('Add a department first.') : __('Add the first major.')"/></td></tr>
         @endforelse
         </tbody>
       </table>

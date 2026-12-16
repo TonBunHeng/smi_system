@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\Report;
+use App\Services\ReportReview;
 use App\Support\Export;
 use App\Support\Status;
 use Illuminate\Http\RedirectResponse;
@@ -74,7 +75,7 @@ class ReportController extends Controller
 
     public function approve(Request $request, Report $report): RedirectResponse
     {
-        app(PortalReportController::class)->decide($request, $report, 'approved');
+        app(ReportReview::class)->decide($request->user(), $report, 'approved');
 
         return back()->with('success', __('Report approved.'));
     }
@@ -82,7 +83,7 @@ class ReportController extends Controller
     public function reject(Request $request, Report $report): RedirectResponse
     {
         $reason = $request->validate(['reason' => 'nullable|string|max:2000'])['reason'] ?? null;
-        app(PortalReportController::class)->decide($request, $report, 'rejected', $reason);
+        app(ReportReview::class)->decide($request->user(), $report, 'rejected', $reason);
 
         return back()->with('success', __('Report rejected.'));
     }

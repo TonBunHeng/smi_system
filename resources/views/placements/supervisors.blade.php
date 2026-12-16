@@ -37,7 +37,7 @@
         <tbody>
         @forelse($placements as $p)
           <tr>
-            <td data-label="{{ __('Student') }}"><a href="{{ route('placements.show', $p) }}">{{ $p->intern->name }}</a><span class="sub">{{ $p->intern->student_id ?: $p->intern->email }}</span></td>
+            <td data-label="{{ __('Student') }}"><a href="{{ route('placements.show', $p) }}">{{ $p->intern->name }}</a><span class="sub text-nowrap">{{ $p->intern->student_id ?: $p->intern->email }}</span></td>
             <td data-label="{{ __('Program') }}">{{ $p->program->title }}<span class="sub">{{ $p->program->company->name }}</span></td>
             <td data-label="{{ __('Status') }}"><x-status :value="$p->status"/></td>
             <td data-label="{{ __('Supervisor') }}">
@@ -65,13 +65,13 @@
     </div>
     @if($placements->hasPages())
       <x-slot:footer>
-        <span>{{ __('Showing :from–:to of :total', ['from' => $placements->firstItem(), 'to' => $placements->lastItem(), 'total' => $placements->total()]) }}</span>
+        <span>{{ Khmer::digits(__('Showing :from–:to of :total', ['from' => $placements->firstItem(), 'to' => $placements->lastItem(), 'total' => $placements->total()])) }}</span>
         {{ $placements->links('pagination::bootstrap-5') }}
       </x-slot:footer>
     @endif
   </x-card>
 
-  <div>
+  <div class="iis-stack">
     <x-card :title="__('Supervisor workload')" flush>
       <div class="iis-table-wrap">
         <table class="iis-table">

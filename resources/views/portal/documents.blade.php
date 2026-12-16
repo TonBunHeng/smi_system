@@ -71,7 +71,7 @@
     </div>
     @if($documents->hasPages())
       <x-slot:footer>
-        <span>{{ __('Showing :from–:to of :total', ['from' => $documents->firstItem(), 'to' => $documents->lastItem(), 'total' => $documents->total()]) }}</span>
+        <span>{{ Khmer::digits(__('Showing :from–:to of :total', ['from' => $documents->firstItem(), 'to' => $documents->lastItem(), 'total' => $documents->total()])) }}</span>
         {{ $documents->links('pagination::bootstrap-5') }}
       </x-slot:footer>
     @endif

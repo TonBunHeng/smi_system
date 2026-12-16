@@ -78,11 +78,11 @@ A file can contain up to 500 data rows and must be at most 5 MB. All rows must v
 - Run `php artisan config:clear` after changing cached settings. With the database queue, run `php artisan queue:work` to process Telegram jobs. Restart existing workers after code or configuration changes.
 - Run `php artisan schedule:work` for local scheduling. In production run `php artisan schedule:run` every minute through the system scheduler. The hourly `internships:remind` command checks program end dates within seven days and report deadlines within 24 hours. It skips reminders already recorded and respects the deadline setting.
 
-## Student API and tests
+## Mobile API and tests
 
-Send `{"login":"intern@example.com","password":"password"}` as JSON to `POST /api/login`. The login accepts email or student ID. Use `Authorization: Bearer <token>` on authenticated requests and `POST /api/logout` to revoke a token. Registration uses `POST /api/register` with name, email, optional student_id, password and password_confirmation. Provide registration_id for reports when a student has several active assignments.
+The Android app uses the API for students and supervisors; administrators are refused. Send `{"login":"intern@example.com","password":"password"}` as JSON to `POST /api/login`. The login accepts email or student ID and returns a token and the user's role (`student` or `supervisor`). Use `Authorization: Bearer <token>` on authenticated requests and `POST /api/logout` to revoke a token. Every endpoint, request and response, and the shared error format, are described in [docs/API.md](docs/API.md).
 
-Run `php artisan route:list --path=api` for all endpoints, including contacts, messages and attendance. Run `php artisan test` for the in-memory SQLite test suite. The tests use simulated external delivery.
+Run `php artisan route:list --path=api` for the routes. Run `php artisan test` for the in-memory SQLite test suite. The tests use simulated external delivery.
 
 ## Page layout
 

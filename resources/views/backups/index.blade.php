@@ -93,7 +93,7 @@
   @endif
   @if($deleted->hasPages())
     <x-slot:footer>
-      <span>{{ __('Showing :from–:to of :total', ['from' => $deleted->firstItem(), 'to' => $deleted->lastItem(), 'total' => $deleted->total()]) }}</span>
+      <span>{{ Khmer::digits(__('Showing :from–:to of :total', ['from' => $deleted->firstItem(), 'to' => $deleted->lastItem(), 'total' => $deleted->total()])) }}</span>
       {{ $deleted->links('pagination::bootstrap-5') }}
     </x-slot:footer>
   @endif

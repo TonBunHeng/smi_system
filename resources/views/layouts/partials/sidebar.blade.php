@@ -23,12 +23,14 @@
           @if($badges->sum())<span class="iis-nav-badge iis-nav-group-badge">{{ \App\Support\Khmer::digits($badges->sum()) }}<span class="visually-hidden"> {{ __('unread') }}</span></span>@endif
           <x-icon name="chevron-down" :size="14" class="iis-nav-chevron"/>
         </summary>
-        @foreach($group['items'] as $item)
-          <a href="{{ $item['url'] }}" @if($navigation->isCurrent($item)) aria-current="page" @endif>
-            <x-icon :name="$item['icon']"/> <span>{{ $item['label'] }}</span>
-            @if($badges[$loop->index])<span class="iis-nav-badge">{{ \App\Support\Khmer::digits($badges[$loop->index]) }}<span class="visually-hidden"> {{ __('unread') }}</span></span>@endif
-          </a>
-        @endforeach
+        <div class="iis-nav-items">
+          @foreach($group['items'] as $item)
+            <a href="{{ $item['url'] }}" @if($navigation->isCurrent($item)) aria-current="page" @endif>
+              <x-icon :name="$item['icon']"/> <span>{{ $item['label'] }}</span>
+              @if($badges[$loop->index])<span class="iis-nav-badge">{{ \App\Support\Khmer::digits($badges[$loop->index]) }}<span class="visually-hidden"> {{ __('unread') }}</span></span>@endif
+            </a>
+          @endforeach
+        </div>
       </details>
     @endforeach
   </nav>

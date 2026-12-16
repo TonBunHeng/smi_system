@@ -11,12 +11,14 @@
   $waiting = collect($tasks)->sum(fn ($task) => $task[1]);
 @endphp
 <div class="iis-stats iis-stats-6">
-  <x-stat :label="__('Active students')" :value="$n($stats['students'])" :href="route('users.index', ['role' => 'intern'])"/>
+  @if($can['users'])<x-stat :label="__('Active students')" :value="$n($stats['students'])" :href="route('users.index', ['role' => 'intern'])"/>@endif
+  @if($can['registrations'])
   <x-stat :label="__('Running placements')" :value="$n($stats['active'])" :href="route('assignments.index')" tone="navy"/>
   <x-stat :label="__('Applications awaiting a decision')" :value="$n($stats['open'])" :href="route('registrations.applications')" tone="warning"/>
   <x-stat :label="__('Completed internships')" :value="$n($stats['completed'])" :href="route('assignments.index', ['status' => 'completed'])" tone="info"/>
-  <x-stat :label="__('Partner companies')" :value="$n($stats['companies'])" :href="route('companies.index')"/>
-  <x-stat :label="__('Programs open for applications')" :value="$n($stats['programs'])" :href="route('programs.index')"/>
+  @endif
+  @if($can['companies'])<x-stat :label="__('Partner companies')" :value="$n($stats['companies'])" :href="route('companies.index')"/>@endif
+  @if($can['programs'])<x-stat :label="__('Programs open for applications')" :value="$n($stats['programs'])" :href="route('programs.index')"/>@endif
 </div>
 
 <div class="iis-grid iis-grid-aside">
@@ -25,7 +27,7 @@
       @if($waiting)
         <ul class="iis-tasks">
           @foreach($tasks as [$label, $count, $url, $tone])
-            @if($count)<li><a href="{{ $url }}"><span>{{ $label }}</span><strong class="iis-badge tone-{{ $tone }}">{{ $n($count) }}</strong></a></li>@endif
+            @if($count)<li><a href="{{ $url }}"><span>{{ $label }}</span><strong class="iis-badge iis-count tone-{{ $tone }}">{{ $n($count) }}</strong></a></li>@endif
           @endforeach
         </ul>
       @else
@@ -33,6 +35,7 @@
       @endif
     </x-card>
 
+    @if($can['registrations'])
     <x-card :title="__('Placements needing attention')" flush>
       <x-slot:actions><a class="iis-btn iis-btn-secondary iis-btn-sm" href="{{ route('progress.index') }}">{{ __('Internship Monitoring') }}</a></x-slot:actions>
       @if($attention->isEmpty())
@@ -77,9 +80,11 @@
         </div>
       @endif
     </x-card>
+    @endif
   </div>
 
   <div class="iis-stack">
+    @if($can['registrations'])
     <x-card :title="__('Internships by status')">
       <ul class="iis-bars">
         @foreach($byStatus as $key => $count)
@@ -94,6 +99,8 @@
         @endforeach
       </ul>
     </x-card>
+    @endif
+    @if($can['programs'])
     <x-card :title="__('Programs ending within 30 days')" flush>
       @if($deadlines->isEmpty())
         <x-empty :title="__('No program ends in the next 30 days')"/>
@@ -105,6 +112,7 @@
         </ul>
       @endif
     </x-card>
+    @endif
   </div>
 </div>
 </x-app-layout>
