@@ -35,11 +35,16 @@ class AdminAccessTest extends TestCase
 
     public function test_only_active_admins_can_use_the_panel(): void
     {
+        // Students and supervisors are not signed in here; they are sent to their own page.
         foreach (['intern', 'supervisor'] as $role) {
             $this->post('/login', ['email' => "$role@example.com", 'password' => 'password'])
-                ->assertSessionHasErrors('email');
+                ->assertRedirect('/portal/login')
+                ->assertSessionHasInput('email', "$role@example.com")
+                ->assertSessionHas('notice');
             $this->assertGuest();
         }
+        $this->post('/login', ['email' => 'intern@example.com', 'password' => 'wrong'])->assertSessionHasErrors('email');
+        $this->assertGuest();
         $admin = User::where('role', 'admin')->firstOrFail();
         $this->post('/login', ['email' => $admin->email, 'password' => 'wrong'])->assertSessionHasErrors('email');
         $admin->update(['status' => 'inactive']);
@@ -165,6 +170,26 @@ class AdminAccessTest extends TestCase
         // A script pushed from inside <x-app-layout> is printed after the shared scripts.
         $this->get('/users/create')->assertOk()
             ->assertSeeInOrder(['bootstrap.bundle.min.js', 'Academic details apply to students only.', '</body>'], false);
+    }
+
+    public function test_administrators_on_the_portal_page_are_sent_to_the_administrator_page(): void
+    {
+        $this->post('/portal/login', ['email' => 'admin@example.com', 'password' => 'password'])
+            ->assertRedirect('/login')
+            ->assertSessionHasInput('email', 'admin@example.com')
+            ->assertSessionHasNoErrors();
+        $this->assertGuest();
+        $this->get('/login')->assertOk()
+            ->assertSee(__('Administrator accounts sign in on this page. Enter your password again.'))
+            ->assertSee('value="admin@example.com"', false);
+        $this->post('/login', ['email' => 'admin@example.com', 'password' => 'password'])->assertRedirect('/');
+        $this->assertAuthenticated();
+
+        Auth::logout();
+        $this->post('/portal/login', ['email' => 'admin@example.com', 'password' => 'wrong'])->assertSessionHasErrors('email');
+        User::where('email', 'admin@example.com')->update(['status' => 'inactive']);
+        $this->post('/portal/login', ['email' => 'admin@example.com', 'password' => 'password'])->assertSessionHasErrors('email');
+        $this->assertGuest();
     }
 
     public function test_the_signed_out_shell_renders_heading_and_pushed_scripts(): void

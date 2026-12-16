@@ -360,19 +360,22 @@ fieldset.iis-field > legend { float: none; width: auto; margin-bottom: 4px; padd
 .iis-dialog .iis-form-actions { padding: 12px 18px; border-top: 1px solid var(--iis-border); background: #FAFBFC; }
 
 /* Sign-in pages */
-.iis-auth { min-height: 100vh; display: grid; grid-template-columns: minmax(280px, 420px) minmax(320px, 1fr); background: var(--iis-bg); }
-.iis-auth-brand { display: flex; flex-direction: column; justify-content: space-between; padding: 32px; background: var(--iis-navy); color: #fff; }
-.iis-auth-brand h1 { color: #fff; font-size: 22px; font-weight: 600; margin: 24px 0 8px; line-height: 1.2; }
-.iis-auth-brand p { color: #C6D2DC; margin: 0; }
-.iis-auth-brand small { color: #A9B8C5; }
-.iis-auth-main { display: grid; place-items: center; padding: 32px 16px; }
+.iis-auth { min-height: 100vh; background: var(--iis-bg); }
+.iis-auth-main { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 32px 16px; }
+.iis-auth-brand { text-align: center; }
+.iis-auth-brand .iis-brand-mark { width: 48px; height: 48px; margin: 0 auto; background: var(--iis-navy); color: #fff; }
+.iis-auth-brand .iis-brand-mark img { width: 48px; height: 48px; }
+.iis-auth-brand .iis-brand-mark:has(img) { background: none; }
+.iis-auth-brand h1 { color: var(--iis-navy); font-size: 22px; font-weight: 600; margin: 14px 0 4px; line-height: 1.2; }
+.iis-auth-brand p { color: var(--iis-muted); margin: 0; }
+.iis-auth-note { max-width: 420px; margin: 0; text-align: center; color: var(--iis-muted); }
 .iis-auth-card { width: min(420px, 100%); background: var(--iis-surface); border: 1px solid var(--iis-border); border-radius: var(--iis-radius); padding: 28px; }
 .iis-auth-card h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; line-height: 1.2; }
 .iis-auth-card > p { margin: 0 0 18px; color: var(--iis-muted); }
 .iis-auth-links { display: grid; gap: 6px; margin-top: 18px; font-size: 13.5px; }
 .iis-auth-links a { text-decoration: underline; }
 .iis-lang { display: flex; gap: 6px; margin-top: 18px; }
-@media (max-width: 767.98px) { .iis-auth { grid-template-columns: 1fr; } .iis-auth-brand { padding: 20px; } .iis-auth-brand .iis-auth-note { display: none; } }
+@media (max-width: 767.98px) { .iis-auth-main { justify-content: flex-start; padding-top: 24px; } .iis-auth-card { padding: 22px; } }
 
 /* Print */
 @media print {

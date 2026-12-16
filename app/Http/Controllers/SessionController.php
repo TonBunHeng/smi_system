@@ -20,6 +20,15 @@ class SessionController extends Controller
         $portal = $request->routeIs('portal.signin');
         $roles = $portal ? Role::operational() : Role::administrators();
         if (! Auth::attempt($credentials + ['role' => $roles, 'status' => 'active'])) {
+            // Right password on the wrong sign-in page: send the person to their own page.
+            $otherRoles = $portal ? Role::administrators() : Role::operational();
+            if (Auth::validate($credentials + ['role' => $otherRoles, 'status' => 'active'])) {
+                return redirect()->route($portal ? 'login' : 'portal.login')
+                    ->withInput($request->only('email'))
+                    ->with('notice', $portal
+                        ? __('Administrator accounts sign in on this page. Enter your password again.')
+                        : __('Student and supervisor accounts sign in on this page. Enter your password again.'));
+            }
             throw ValidationException::withMessages([
                 'email' => __('Sign-in failed. Check your email, password and account approval.'),
             ]);

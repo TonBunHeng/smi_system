@@ -14,19 +14,17 @@
 </head>
 <body>
 <div class="iis-auth">
-  <aside class="iis-auth-brand">
-    <div>
-      <span class="iis-brand-mark">@if($logo)<img src="{{ asset('storage/'.$logo) }}" alt="">@else<x-icon name="cap" :size="22"/>@endif</span>
+  <main class="iis-auth-main">
+    <header class="iis-auth-brand">
+      <span class="iis-brand-mark">@if($logo)<img src="{{ asset('storage/'.$logo) }}" alt="">@else<x-icon name="cap" :size="24"/>@endif</span>
       <h1>{{ $name }}</h1>
       <p>{{ __('Internship Information System') }}</p>
-    </div>
-    <p class="iis-auth-note"><small>{{ __('Authorized users only. Activity in this system is recorded.') }}</small></p>
-  </aside>
-  <main class="iis-auth-main">
+    </header>
     <div class="iis-auth-card">
       <h2>{{ $heading ?? $title }}</h2>
       @if($subheading)<p>{{ $subheading }}</p>@endif
       @if(session('success'))<div class="iis-alert iis-alert-success" role="status" data-autohide>{{ session('success') }}</div>@endif
+      @if(session('notice'))<div class="iis-alert iis-alert-info" role="status">{{ session('notice') }}</div>@endif
       @if($errors->any())<div class="iis-alert iis-alert-danger" role="alert">{{ $errors->first() }}</div>@endif
       {{ $slot }}
       <form method="post" action="{{ route('preferences') }}" class="iis-lang">
@@ -35,6 +33,7 @@
         <button class="iis-btn iis-btn-secondary iis-btn-sm" name="language" value="en" @if(app()->getLocale() === 'en') aria-pressed="true" @endif lang="en">English</button>
       </form>
     </div>
+    <p class="iis-auth-note"><small>{{ __('Authorized users only. Activity in this system is recorded.') }}</small></p>
   </main>
 </div>
 @if(session('success'))<x-alert-autohide/>@endif
